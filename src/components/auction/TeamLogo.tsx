@@ -14,10 +14,10 @@ export function TeamLogo({
 
   const dims =
     size === 'sm'
-      ? 'h-8 w-8 text-xs'
+      ? 'h-8 w-8 text-[11px]'
       : size === 'lg'
-        ? 'h-14 w-14 text-lg'
-        : 'h-11 w-11 text-sm';
+        ? 'h-14 w-14 text-base'
+        : 'h-11 w-11 text-xs';
 
   const initials = team.name
     .split(/\s+/)
@@ -29,7 +29,7 @@ export function TeamLogo({
   if (team.logo_url && !imgError) {
     return (
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 ${dims}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#D4C9B4] bg-[#F7F3EA] ${dims}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -44,9 +44,10 @@ export function TeamLogo({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-2xl border border-white/25 font-bold tracking-tight text-white shadow-inner ${dims}`}
+      className={`flex shrink-0 items-center justify-center rounded-md border border-[#D4C9B4] bg-[#EFE9DC] font-editorial font-bold tracking-wider text-[#1C1716] ${dims}`}
       style={{
-        background: `linear-gradient(135deg, ${team.primary_color || '#38bdf8'}55, rgba(15,23,42,0.85))`,
+        borderBottomWidth: '3px',
+        borderBottomColor: team.primary_color || '#5E1725',
       }}
     >
       {initials}

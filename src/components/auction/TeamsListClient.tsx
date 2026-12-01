@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Shield, Users, Wallet } from 'lucide-react';
-import { LiquidGlassArea } from '@/components/glass/LiquidGlassArea';
 import { GlassBadge, GlassCard, GlassInput } from '@/components/glass/GlassPrimitives';
 import { GlassNav } from '@/components/glass/GlassNav';
 import { TeamLogo } from '@/components/auction/TeamLogo';
@@ -38,7 +37,7 @@ export function TeamsListClient({
 
   if (!snapshot.configured) {
     return (
-      <div className="min-h-screen pb-16">
+      <div className="min-h-screen bg-[#F7F3EA] pb-16">
         <GlassNav role={role} teamName={myTeamName} muted={muted} onToggleMute={onToggleMute} />
         <SetupNotice message={snapshot.configError} />
       </div>
@@ -53,51 +52,48 @@ export function TeamsListClient({
   };
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen bg-[#F7F3EA] pb-20">
       <GlassNav role={role} teamName={myTeamName} muted={muted} onToggleMute={onToggleMute} />
 
-      <main className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-5 px-3 sm:mt-5 sm:px-6">
-        <LiquidGlassArea className="rounded-3xl">
-          <GlassCard className="p-4 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200">
-                  <Shield className="h-4 w-4 shrink-0" />
-                  <span>TSL Season 3 Franchises</span>
-                </div>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Teams & Squads ({snapshot.teams.length})
-                </h1>
-                <p className="mt-1 text-xs text-white/65 sm:text-sm">
-                  Combined Purse: {formatCrore(TOTAL_AUCTION_BUDGET)} · Spent:{' '}
-                  <span className="text-amber-200">{formatCrore(totalSpent)}</span> · Remaining:{' '}
-                  <span className="text-emerald-200">{formatCrore(totalRemaining)}</span>
-                </p>
+      <main className="mx-auto mt-6 flex w-full max-w-7xl flex-col gap-6 px-3 sm:px-6">
+        {/* Editorial Franchise Directory Header */}
+        <section className="space-y-4">
+          <div className="flex flex-col gap-4 border-b border-[#DED5C3] pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8B6D38]">
+                <Shield className="h-3.5 w-3.5 shrink-0" />
+                <span>TSL Season 3 Franchises</span>
               </div>
-
-              <div className="w-full sm:w-64">
-                <GlassInput
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter team or captain…"
-                />
-              </div>
+              <h1 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#1C1716] sm:text-4xl">
+                Teams &amp; Squads ({snapshot.teams.length})
+              </h1>
+              <p className="mt-1.5 text-xs text-[#5F554F] sm:text-sm">
+                League Purse:{' '}
+                <span className="font-mono font-semibold text-[#1C1716]">
+                  {formatCrore(TOTAL_AUCTION_BUDGET)}
+                </span>{' '}
+                · Spent:{' '}
+                <span className="font-mono font-semibold text-[#7D5110]">
+                  {formatCrore(totalSpent)}
+                </span>{' '}
+                · Remaining:{' '}
+                <span className="font-mono font-semibold text-[#175536]">
+                  {formatCrore(totalRemaining)}
+                </span>
+              </p>
             </div>
-          </GlassCard>
-        </LiquidGlassArea>
 
-        {/* 6 Teams Grid */}
-        <LiquidGlassArea
-          className="rounded-3xl"
-          options={{
-            rimWidth: 34,
-            bend: 1.35,
-            dispersion: 0.2,
-            zoom: 1.05,
-            highlight: 0.88,
-          }}
-        >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="w-full sm:w-72">
+              <GlassInput
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter franchise or captain…"
+              />
+            </div>
+          </div>
+
+          {/* 6 Teams Grid */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredTeams.map((team) => {
               const teamPurchases = snapshot.purchases.filter((p) => p.team_id === team.id);
               const spent = team.starting_purse - team.remaining_purse;
@@ -111,75 +107,87 @@ export function TeamsListClient({
               return (
                 <GlassCard
                   key={team.id}
-                  className={`flex min-w-0 flex-col justify-between p-4 sm:p-5 ${
-                    isLeading ? 'border-sky-300/60 ring-1 ring-sky-300/35' : ''
+                  interactive
+                  className={`flex min-w-0 flex-col justify-between p-5 ${
+                    isLeading ? 'ring-1 ring-[#B3924F]' : ''
                   }`}
+                  style={{
+                    borderTopWidth: '3px',
+                    borderTopColor: team.primary_color || '#5E1725',
+                  }}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <TeamLogo team={team} size="md" />
                         <div className="min-w-0">
-                          <h2 className="truncate text-base font-bold text-white sm:text-lg">
+                          <h2 className="truncate font-editorial text-xl font-semibold text-[#1C1716]">
                             {team.name}
                           </h2>
-                          <p className="truncate text-xs text-white/65">
+                          <p className="truncate text-xs text-[#6A605A]">
                             Captain: {team.captain_name}
                           </p>
                         </div>
                       </div>
-                      {isLeading ? <GlassBadge tone="live">Leading</GlassBadge> : null}
+                      {isLeading ? <GlassBadge tone="gold">Leading</GlassBadge> : null}
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
+                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#EAE2D3] pt-3.5 text-xs">
                       <div>
-                        <div className="text-[10px] uppercase text-white/50">Start</div>
-                        <div className="mt-0.5 font-semibold tabular-nums text-white/85">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7D726B]">
+                          Start
+                        </div>
+                        <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#4E4540]">
                           {formatCrore(team.starting_purse, true)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase text-white/50">Spent</div>
-                        <div className="mt-0.5 font-semibold tabular-nums text-amber-200">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-[#7D726B]">
+                          Spent
+                        </div>
+                        <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#7D5110]">
                           {formatCrore(spent)}
                         </div>
                       </div>
                       <div>
-                        <div className="flex items-center gap-1 text-[10px] uppercase text-emerald-100/70">
+                        <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#175536]">
                           <Wallet className="h-3 w-3 shrink-0" />
                           <span>Left</span>
                         </div>
-                        <div className="mt-0.5 font-bold tabular-nums text-emerald-200">
+                        <div className="mt-0.5 font-mono font-bold tabular-nums text-[#175536]">
                           {formatCrore(team.remaining_purse)}
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#EFE9DC]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-500"
-                        style={{ width: `${remainingPct}%` }}
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${remainingPct}%`,
+                          backgroundColor: team.primary_color || '#5E1725',
+                        }}
                       />
                     </div>
 
                     <button
                       type="button"
                       onClick={() => toggleExpand(team.id)}
-                      className="mt-4 flex w-full items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-white/85 transition hover:text-white"
+                      className="mt-4 flex w-full items-center justify-between border-t border-[#EAE2D3] pt-3 text-xs font-semibold text-[#4E4540] transition-colors hover:text-[#5E1725]"
                     >
                       <span className="flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-sky-300" />
+                        <Users className="h-3.5 w-3.5 text-[#5E1725]" />
                         <span>Purchased Squad ({teamPurchases.length})</span>
                       </span>
                       {isExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-white/60" />
+                        <ChevronUp className="h-4 w-4 text-[#7D726B]" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-white/60" />
+                        <ChevronDown className="h-4 w-4 text-[#7D726B]" />
                       )}
                     </button>
 
                     {isExpanded ? (
-                      <div className="mt-2 max-h-56 divide-y divide-white/10 overflow-y-auto text-xs">
+                      <div className="mt-2 max-h-56 divide-y divide-[#EAE2D3] overflow-y-auto text-xs">
                         {teamPurchases.length > 0 ? (
                           teamPurchases.map((p) => {
                             const pl = snapshot.players.find((x) => x.id === p.player_id);
@@ -189,22 +197,22 @@ export function TeamsListClient({
                                 className="flex items-center justify-between gap-2 py-2"
                               >
                                 <div className="min-w-0">
-                                  <div className="truncate font-semibold text-white">
+                                  <div className="truncate font-semibold text-[#1C1716]">
                                     {pl?.name ?? 'Player'}
                                   </div>
-                                  <div className="truncate text-[11px] text-white/55">
+                                  <div className="truncate text-[11px] text-[#6A605A]">
                                     {pl?.cricket_role} · {pl?.academic_year}
                                     {pl?.category ? ` (${pl.category})` : ''}
                                   </div>
                                 </div>
-                                <span className="shrink-0 font-bold tabular-nums text-sky-200">
+                                <span className="shrink-0 font-mono font-bold tabular-nums text-[#5E1725]">
                                   {formatCrore(p.final_price)}
                                 </span>
                               </div>
                             );
                           })
                         ) : (
-                          <div className="py-4 text-center text-white/50">
+                          <div className="py-4 text-center text-[#7D726B]">
                             No players purchased yet.
                           </div>
                         )}
@@ -215,7 +223,7 @@ export function TeamsListClient({
               );
             })}
           </div>
-        </LiquidGlassArea>
+        </section>
       </main>
     </div>
   );

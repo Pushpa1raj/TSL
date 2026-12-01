@@ -28,10 +28,10 @@ export function AuctionTimer({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums ${
+      className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
         urgent
-          ? 'border-rose-300/60 bg-rose-500/20 text-rose-100 animate-pulse'
-          : 'border-white/20 bg-white/10 text-white/90'
+          ? 'border-[#D99B9B] bg-[#FCEEEE] text-[#8A2424]'
+          : 'border-[#D4C9B4] bg-[#F7F3EA] text-[#1C1716]'
       }`}
     >
       <Timer className="h-3.5 w-3.5" />

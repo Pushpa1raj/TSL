@@ -13,7 +13,7 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
 
   return (
     <LiquidGlassArea
-      className="mx-auto w-full max-w-md rounded-3xl"
+      className="mx-auto w-full max-w-md"
       options={{
         rimWidth: 38,
         bend: 1.4,
@@ -22,37 +22,37 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
         highlight: 0.9,
       }}
     >
-      <GlassCard className="p-6 sm:p-8">
+      <GlassCard accentTop className="p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-300/40 bg-sky-400/15 text-sky-200">
+          <div className="flex h-11 w-11 items-center justify-center rounded-md border border-[#5E1725] bg-[#5E1725] text-[#FBF3E0]">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">
+            <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#1C1716]">
               TSL Season 3 Sign In
             </h1>
-            <p className="text-xs text-white/65">
+            <p className="mt-0.5 text-xs text-[#6A605A]">
               Restricted to the 6 team captains and auction administrator
             </p>
           </div>
         </div>
 
         {!configured ? (
-          <div className="mb-4 rounded-2xl border border-amber-300/40 bg-amber-400/10 p-3 text-xs text-amber-100">
+          <div className="mb-4 rounded-md border border-[#E3CE9E] bg-[#FBF3E0] p-3 text-xs font-medium text-[#7D5110]">
             Supabase environment variables are not configured yet. Add them in{' '}
             <code>.env.local</code> before signing in.
           </div>
         ) : null}
 
         {state.error ? (
-          <div className="mb-4 rounded-2xl border border-rose-400/45 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-100">
+          <div className="mb-4 rounded-md border border-[#E6BEBE] bg-[#FCEEEE] px-3.5 py-2.5 text-xs font-medium text-[#8A2424]">
             {state.error}
           </div>
         ) : null}
 
         <form action={formAction} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="identifier" className="block text-xs font-medium text-white/80">
+            <label htmlFor="identifier" className="block text-xs font-semibold uppercase tracking-wider text-[#5F554F]">
               Username
             </label>
             <GlassInput
@@ -69,7 +69,7 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-xs font-medium text-white/80">
+            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-[#5F554F]">
               Password
             </label>
             <GlassInput
@@ -87,14 +87,14 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
             variant="primary"
             useGlass={false}
             disabled={pending || !configured}
-            className="w-full bg-sky-400/20 py-3 hover:bg-sky-400/30"
+            className="w-full py-3"
           >
             <Lock className="h-4 w-4" />
             <span>{pending ? 'Signing in…' : 'Sign In to Dashboard'}</span>
           </GlassButton>
         </form>
 
-        <p className="mt-5 text-center text-[11px] text-white/50">
+        <p className="mt-5 border-t border-[#EAE2D3] pt-4 text-center text-[11px] leading-relaxed text-[#7D726B]">
           Public registration is disabled. Accounts are provisioned exclusively by the TSL Season 3 administrator.
         </p>
       </GlassCard>

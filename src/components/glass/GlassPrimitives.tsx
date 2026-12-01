@@ -2,23 +2,24 @@
 
 import React from 'react';
 
-interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
+  accentTop?: boolean;
   children: React.ReactNode;
 }
 
 export function GlassCard({
   interactive = false,
+  accentTop = false,
   className = '',
   children,
   ...rest
-}: GlassCardProps) {
+}: CardProps) {
   return (
     <div
-      data-glass=""
-      className={`min-w-0 rounded-3xl border border-white/15 text-white transition-transform duration-200 ${
-        interactive ? 'hover:-translate-y-0.5 active:translate-y-0' : ''
-      } ${className}`}
+      className={`min-w-0 rounded-lg border border-[#DDD4C2] bg-[#FFFDF9] text-[#1C1716] shadow-[0_1px_2px_rgba(28,23,22,0.04)] ${
+        accentTop ? 'border-t-2 border-t-[#5E1725]' : ''
+      } ${interactive ? 'transition-colors duration-150 hover:border-[#BFA980]' : ''} ${className}`}
       {...rest}
     >
       {children}
@@ -26,35 +27,39 @@ export function GlassCard({
   );
 }
 
-interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'ghost';
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'ghost' | 'gold';
   useGlass?: boolean;
 }
 
 export function GlassButton({
   variant = 'secondary',
-  useGlass = true,
+  useGlass: _useGlass,
   className = '',
   children,
   disabled,
   ...rest
-}: GlassButtonProps) {
+}: ButtonProps) {
+  void _useGlass;
   const variantClasses = {
     primary:
-      'border-sky-300/40 text-white shadow-[0_8px_24px_rgba(56,189,248,0.22)] hover:border-sky-200/60',
-    secondary: 'border-white/20 text-white hover:border-white/35',
+      'border-[#5E1725] bg-[#5E1725] text-[#FFFDF9] hover:bg-[#47101B] hover:border-[#47101B]',
+    secondary:
+      'border-[#CEC3AF] bg-[#FFFDF9] text-[#1C1716] hover:bg-[#EFE9DC] hover:border-[#B5A68C]',
     danger:
-      'border-rose-400/45 text-rose-100 shadow-[0_8px_24px_rgba(244,63,94,0.22)] hover:border-rose-300/70',
+      'border-[#942626] bg-[#942626] text-[#FFFDF9] hover:bg-[#751B1B] hover:border-[#751B1B]',
     success:
-      'border-emerald-400/45 text-emerald-50 shadow-[0_8px_24px_rgba(16,185,129,0.22)] hover:border-emerald-300/70',
-    ghost: 'border-transparent text-white/80 hover:text-white',
+      'border-[#1B5E3C] bg-[#1B5E3C] text-[#FFFDF9] hover:bg-[#14472D] hover:border-[#14472D]',
+    gold:
+      'border-[#D5BC84] bg-[#F4ECDA] text-[#4C3812] hover:bg-[#EBDDBB] hover:border-[#B3924F]',
+    ghost:
+      'border-[#E4DCCB] bg-[#F7F3EA] text-[#7D726B] hover:bg-[#EFE9DC] hover:text-[#1C1716]',
   };
 
   return (
     <button
-      {...(useGlass ? { 'data-glass': '' } : {})}
       disabled={disabled}
-      className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold tracking-tight transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98] ${variantClasses[variant]} ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold tracking-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5E1725] disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-px ${variantClasses[variant]} ${className}`}
       {...rest}
     >
       {children}
@@ -68,7 +73,7 @@ export function GlassInput({
 }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`min-h-[44px] w-full rounded-2xl border border-white/18 bg-white/[0.06] px-4 py-2.5 text-base text-white placeholder:text-white/45 backdrop-blur-md transition focus:border-sky-300/60 focus:bg-white/[0.1] focus:outline-none sm:text-sm ${className}`}
+      className={`min-h-[44px] w-full rounded-md border border-[#CEC3AF] bg-[#FFFDF9] px-3.5 py-2 text-base text-[#1C1716] placeholder:text-[#8E837A] transition-colors focus:border-[#5E1725] focus:outline-none focus:ring-2 focus:ring-[#5E1725]/15 sm:text-sm ${className}`}
       {...rest}
     />
   );
@@ -81,7 +86,7 @@ export function GlassSelect({
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={`min-h-[44px] w-full rounded-2xl border border-white/18 bg-slate-900/75 px-4 py-2.5 text-base text-white backdrop-blur-md transition focus:border-sky-300/60 focus:outline-none sm:text-sm ${className}`}
+      className={`min-h-[44px] w-full rounded-md border border-[#CEC3AF] bg-[#FFFDF9] px-3.5 py-2 text-base text-[#1C1716] transition-colors focus:border-[#5E1725] focus:outline-none focus:ring-2 focus:ring-[#5E1725]/15 sm:text-sm ${className}`}
       {...rest}
     >
       {children}
@@ -89,7 +94,7 @@ export function GlassSelect({
   );
 }
 
-interface GlassTabsProps<T extends string> {
+interface TabsProps<T extends string> {
   items: { id: T; label: string; count?: number }[];
   value: T;
   onChange: (value: T) => void;
@@ -101,10 +106,10 @@ export function GlassTabs<T extends string>({
   value,
   onChange,
   className = '',
-}: GlassTabsProps<T>) {
+}: TabsProps<T>) {
   return (
     <div
-      className={`flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/15 bg-white/[0.05] p-1 backdrop-blur-md sm:inline-flex sm:flex-wrap ${className}`}
+      className={`flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto border-b border-[#DDD4C2] sm:gap-2 ${className}`}
     >
       {items.map((item) => {
         const active = item.id === value;
@@ -113,15 +118,19 @@ export function GlassTabs<T extends string>({
             key={item.id}
             type="button"
             onClick={() => onChange(item.id)}
-            className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`min-h-[42px] shrink-0 border-b-2 px-3.5 py-2 text-xs font-semibold tracking-wide transition-colors sm:px-4 sm:text-sm ${
               active
-                ? 'bg-white/20 text-white shadow-sm'
-                : 'text-white/65 hover:bg-white/[0.08] hover:text-white'
+                ? 'border-[#5E1725] text-[#5E1725]'
+                : 'border-transparent text-[#6A605A] hover:border-[#C9BCA4] hover:text-[#1C1716]'
             }`}
           >
-            {item.label}
+            <span>{item.label}</span>
             {typeof item.count === 'number' ? (
-              <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px]">
+              <span
+                className={`ml-2 rounded-sm px-1.5 py-0.5 font-mono text-[11px] ${
+                  active ? 'bg-[#5E1725]/10 text-[#5E1725]' : 'bg-[#EFE9DC] text-[#5F554F]'
+                }`}
+              >
                 {item.count}
               </span>
             ) : null}
@@ -142,16 +151,16 @@ export function GlassBadge({
   children: React.ReactNode;
 }) {
   const tones = {
-    neutral: 'border-white/20 bg-white/10 text-white/90',
-    live: 'border-emerald-300/45 bg-emerald-400/20 text-emerald-100',
-    sold: 'border-sky-300/45 bg-sky-400/20 text-sky-100',
-    unsold: 'border-rose-300/45 bg-rose-400/20 text-rose-100',
-    paused: 'border-amber-300/45 bg-amber-400/20 text-amber-100',
-    gold: 'border-amber-300/50 bg-amber-400/20 text-amber-100',
+    neutral: 'border-[#D8CEBC] bg-[#F1ECE1] text-[#4E4540]',
+    live: 'border-[#B4D6C2] bg-[#EAF4EE] text-[#175536]',
+    sold: 'border-[#DEC0C7] bg-[#F8EDF0] text-[#5E1725]',
+    unsold: 'border-[#E6BEBE] bg-[#FCEEEE] text-[#8A2424]',
+    paused: 'border-[#E3CE9E] bg-[#FBF3E0] text-[#7D5110]',
+    gold: 'border-[#D8BF84] bg-[#F6EED9] text-[#5B4212]',
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${tones[tone]} ${className}`}
     >
       {children}
     </span>
