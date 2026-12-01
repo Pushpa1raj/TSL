@@ -1,0 +1,39 @@
+export const ONE_CRORE = 10_000_000;
+export const TEAM_STARTING_PURSE = 100 * ONE_CRORE; // ₹100 Crore = 1,000,000,000 rupees
+export const TOTAL_AUCTION_BUDGET = 6 * TEAM_STARTING_PURSE; // ₹600 Crore
+
+/**
+ * Formats an integer rupee amount into Crore display format.
+ * Examples:
+ * - 1000000000 -> "₹100 Cr"
+ * - 125000000  -> "₹12.50 Cr"
+ * - 5000000    -> "₹0.50 Cr"
+ */
+export function formatCrore(rupees: number | null | undefined, compact = false): string {
+  if (rupees === null || rupees === undefined || !Number.isFinite(rupees)) {
+    return '₹0 Cr';
+  }
+  const crores = rupees / ONE_CRORE;
+  if (Number.isInteger(crores)) {
+    return `₹${crores} Cr`;
+  }
+  const fixed = crores.toFixed(compact ? 1 : 2).replace(/\.?0+$/, '');
+  return `₹${fixed} Cr`;
+}
+
+/**
+ * Converts a Crore numeric input (e.g., 2.5) to exact integer rupees (25_000_000).
+ */
+export function croresToRupees(crores: number): number {
+  if (!Number.isFinite(crores) || crores < 0) {
+    throw new Error('Invalid Crore amount');
+  }
+  return Math.round(crores * ONE_CRORE);
+}
+
+/**
+ * Converts integer rupees to Crore number for form defaults.
+ */
+export function rupeesToCrores(rupees: number): number {
+  return Number((rupees / ONE_CRORE).toFixed(4));
+}
