@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { getAuthContext } from '@/lib/supabase/server';
 import { ResultsClient } from '@/components/auction/ResultsClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function ResultsContent() {
   await connection();
@@ -20,13 +21,7 @@ async function ResultsContent() {
 
 export default function ResultsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading Auction Results…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton />}>
       <ResultsContent />
     </Suspense>
   );

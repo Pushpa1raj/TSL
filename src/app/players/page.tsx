@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { getAuthContext } from '@/lib/supabase/server';
 import { PlayerDirectoryClient } from '@/components/auction/PlayerDirectoryClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function PlayersContent() {
   await connection();
@@ -20,13 +21,7 @@ async function PlayersContent() {
 
 export default function PlayersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading Player Directory…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton />}>
       <PlayersContent />
     </Suspense>
   );

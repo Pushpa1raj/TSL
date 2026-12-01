@@ -4,10 +4,11 @@ import { connection } from 'next/server';
 import { getAuthContext } from '@/lib/supabase/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { CaptainDashboardClient } from '@/components/auction/CaptainDashboardClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function CaptainDashboardContent() {
   await connection();
-  const auth = await getAuthContext();
+  const [auth, snapshot] = await Promise.all([getAuthContext(), fetchAuctionSnapshot()]);
 
   if (!auth.configured) {
     redirect('/login');
@@ -22,8 +23,6 @@ async function CaptainDashboardContent() {
     redirect('/login');
   }
 
-  const snapshot = await fetchAuctionSnapshot();
-
   return (
     <CaptainDashboardClient
       initialSnapshot={snapshot}
@@ -35,13 +34,7 @@ async function CaptainDashboardContent() {
 
 export default function CaptainDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading Captain Bidding Console…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton compact />}>
       <CaptainDashboardContent />
     </Suspense>
   );

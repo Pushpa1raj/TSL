@@ -1,13 +1,22 @@
+export const ONE_LAKH = 100_000;
 export const ONE_CRORE = 10_000_000;
 export const TEAM_STARTING_PURSE = 100 * ONE_CRORE; // ₹100 Crore = 1,000,000,000 rupees
 export const TOTAL_AUCTION_BUDGET = 6 * TEAM_STARTING_PURSE; // ₹600 Crore
+
+export const QUICK_BID_INCREMENTS = [
+  { label: '+10 Lakh', shortLabel: '+10L', amount: 10 * ONE_LAKH },
+  { label: '+20 Lakh', shortLabel: '+20L', amount: 20 * ONE_LAKH },
+  { label: '+50 Lakh', shortLabel: '+50L', amount: 50 * ONE_LAKH },
+  { label: '+1 Cr', shortLabel: '+1 Cr', amount: 1 * ONE_CRORE },
+] as const;
 
 /**
  * Formats an integer rupee amount into Crore display format.
  * Examples:
  * - 1000000000 -> "₹100 Cr"
- * - 125000000  -> "₹12.50 Cr"
- * - 5000000    -> "₹0.50 Cr"
+ * - 125000000  -> "₹12.5 Cr"
+ * - 11000000   -> "₹1.1 Cr"
+ * - 1000000    -> "₹0.1 Cr"
  */
 export function formatCrore(rupees: number | null | undefined, compact = false): string {
   if (rupees === null || rupees === undefined || !Number.isFinite(rupees)) {

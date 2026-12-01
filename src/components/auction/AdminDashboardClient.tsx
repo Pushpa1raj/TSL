@@ -64,7 +64,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
   const [selectedNextId, setSelectedNextId] = useState<string>('');
   const [basePriceCrOverride, setBasePriceCrOverride] = useState<string>('');
   const [incrementCrInput, setIncrementCrInput] = useState<string>(
-    String(rupeesToCrores(initialSnapshot.auctionState?.bid_increment ?? 5_000_000))
+    String(rupeesToCrores(initialSnapshot.auctionState?.bid_increment ?? 1_000_000))
   );
 
   // Undo Modal
@@ -91,7 +91,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
     String(rupeesToCrores(initialSnapshot.config?.default_base_price ?? 10_000_000))
   );
   const [cfgIncCr, setCfgIncCr] = useState(
-    String(rupeesToCrores(initialSnapshot.config?.default_bid_increment ?? 5_000_000))
+    String(rupeesToCrores(initialSnapshot.config?.default_bid_increment ?? 1_000_000))
   );
   const [cfgTimer, setCfgTimer] = useState(
     String(initialSnapshot.config?.timer_duration_seconds ?? 30)

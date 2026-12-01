@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS players_assigned_team_idx ON public.players (assigned
 CREATE TABLE IF NOT EXISTS public.auction_config (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   default_base_price bigint NOT NULL DEFAULT 10000000 CHECK (default_base_price > 0),
-  default_bid_increment bigint NOT NULL DEFAULT 5000000 CHECK (default_bid_increment > 0),
+  default_bid_increment bigint NOT NULL DEFAULT 1000000 CHECK (default_bid_increment > 0),
   timer_duration_seconds integer NOT NULL DEFAULT 30 CHECK (timer_duration_seconds >= 5 AND timer_duration_seconds <= 300),
   max_squad_size integer CHECK (max_squad_size IS NULL OR max_squad_size > 0),
   allow_unsold_reauction boolean NOT NULL DEFAULT true,
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS public.auction_state (
     CHECK (status IN ('idle', 'open', 'paused', 'sold', 'unsold', 'completed')),
   current_highest_bid bigint NOT NULL DEFAULT 0 CHECK (current_highest_bid >= 0),
   highest_bid_team_id uuid REFERENCES public.teams(id) ON DELETE SET NULL,
-  bid_increment bigint NOT NULL DEFAULT 5000000 CHECK (bid_increment > 0),
+  bid_increment bigint NOT NULL DEFAULT 1000000 CHECK (bid_increment > 0),
   timer_ends_at timestamptz,
   version bigint NOT NULL DEFAULT 0,
   updated_at timestamptz NOT NULL DEFAULT now()

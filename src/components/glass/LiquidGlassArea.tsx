@@ -30,13 +30,26 @@ export function LiquidGlassArea({
     const glass = initLiquidGlass(el, options);
     instanceRef.current = glass;
 
-    // Refresh shader rects if children mutate or images load inside the area
-    const mo = new MutationObserver(() => {
-      glass.refresh();
+    let pendingRefresh = 0;
+    const scheduleRefresh = () => {
+      if (pendingRefresh) return;
+      pendingRefresh = requestAnimationFrame(() => {
+        pendingRefresh = 0;
+        glass.refresh();
+      });
+    };
+
+    // Refresh shader rects only when glass nodes are added/removed
+    const mo = new MutationObserver(scheduleRefresh);
+    mo.observe(el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-glass'],
     });
-    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'data-glass'] });
 
     return () => {
+      if (pendingRefresh) cancelAnimationFrame(pendingRefresh);
       mo.disconnect();
       glass.destroy();
       instanceRef.current = null;

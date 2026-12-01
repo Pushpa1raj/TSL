@@ -21,7 +21,7 @@ INSERT INTO public.auction_config (
   allow_unsold_reauction,
   auction_phase
 )
-VALUES (1, 10000000, 5000000, 30, NULL, true, 'not_started')
+VALUES (1, 10000000, 1000000, 30, NULL, true, 'not_started')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.auction_state (
@@ -34,5 +34,5 @@ INSERT INTO public.auction_state (
   timer_ends_at,
   version
 )
-VALUES (1, NULL, 'idle', 0, NULL, 5000000, NULL, 0)
+VALUES (1, NULL, 'idle', 0, NULL, 1000000, NULL, 0)
 ON CONFLICT (id) DO NOTHING;

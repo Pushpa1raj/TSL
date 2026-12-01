@@ -418,7 +418,19 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
 
   const rectArray = new Float32Array(MAX_SHAPES * 4);
   const radiiArray = new Float32Array(MAX_SHAPES);
+  const flatPalette = new Float32Array(12);
   const trackedNodes = new Set();
+
+  function syncPalette() {
+    const pal = options.palette || DEFAULTS.palette;
+    for (let i = 0; i < 4; i++) {
+      const c = pal[i] || DEFAULTS.palette[i];
+      flatPalette[i * 3] = c[0];
+      flatPalette[i * 3 + 1] = c[1];
+      flatPalette[i * 3 + 2] = c[2];
+    }
+  }
+  syncPalette();
 
   function makeGlassTransparent(nodes) {
     nodes.forEach((el) => {
@@ -426,7 +438,9 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
         el.dataset.glassPrevBg = el.style.backgroundColor || '';
         trackedNodes.add(el);
       }
-      el.style.backgroundColor = 'transparent';
+      if (el.style.backgroundColor !== 'transparent') {
+        el.style.backgroundColor = 'transparent';
+      }
     });
   }
 
@@ -439,7 +453,14 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
   let destroyed = false;
   let rafId = 0;
   let dirty = true;
+  let geometryDirty = true;
   let lastGeometrySig = '';
+  let cachedW = Math.max(areaRect.width, 1);
+  let cachedH = Math.max(areaRect.height, 1);
+  let cachedDpr = 1;
+  let cachedTargetW = 1;
+  let cachedTargetH = 1;
+  let cachedCount = 0;
   const startTime = performance.now();
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -451,9 +472,8 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
   motionQuery.addEventListener('change', onMotionChange);
 
   const onPointerMove = (e) => {
-    const rect = areaElement.getBoundingClientRect();
-    const nx = e.clientX - rect.left;
-    const ny = e.clientY - rect.top;
+    const nx = e.clientX - areaRect.left;
+    const ny = e.clientY - areaRect.top;
     if (Math.abs(nx - pointerX) > 0.5 || Math.abs(ny - pointerY) > 0.5) {
       pointerX = nx;
       pointerY = ny;
@@ -463,9 +483,18 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
   };
   window.addEventListener('pointermove', onPointerMove, { passive: true });
 
+  const onScrollOrResize = () => {
+    geometryDirty = true;
+    dirty = true;
+    scheduleLoop();
+  };
+  window.addEventListener('scroll', onScrollOrResize, { passive: true });
+  window.addEventListener('resize', onScrollOrResize, { passive: true });
+
   const onVisibility = () => {
     tabVisible = document.visibilityState !== 'hidden';
     if (tabVisible) {
+      geometryDirty = true;
       dirty = true;
       scheduleLoop();
     } else if (rafId) {
@@ -479,6 +508,7 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
     (entries) => {
       inView = entries.some((entry) => entry.isIntersecting);
       if (inView) {
+        geometryDirty = true;
         dirty = true;
         scheduleLoop();
       } else if (rafId) {
@@ -491,16 +521,30 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
   io.observe(areaElement);
 
   const ro = new ResizeObserver(() => {
+    geometryDirty = true;
     dirty = true;
     scheduleLoop();
   });
   ro.observe(areaElement);
 
   function readGeometry() {
+    if (!geometryDirty) {
+      return {
+        w: cachedW,
+        h: cachedH,
+        dpr: cachedDpr,
+        targetW: cachedTargetW,
+        targetH: cachedTargetH,
+        count: cachedCount,
+      };
+    }
+    geometryDirty = false;
+
     areaRect = areaElement.getBoundingClientRect();
     const w = Math.max(areaRect.width, 1);
     const h = Math.max(areaRect.height, 1);
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const maxDpr = window.innerWidth <= 768 ? 1.25 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     const targetW = Math.round(w * dpr);
     const targetH = Math.round(h * dpr);
@@ -542,6 +586,13 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
       dirty = true;
     }
 
+    cachedW = w;
+    cachedH = h;
+    cachedDpr = dpr;
+    cachedTargetW = targetW;
+    cachedTargetH = targetH;
+    cachedCount = count;
+
     return { w, h, dpr, targetW, targetH, count };
   }
 
@@ -574,14 +625,6 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
         gl.uniform1fv(locs.radii, radiiArray);
       }
 
-      const pal = options.palette || DEFAULTS.palette;
-      const flatPalette = new Float32Array(12);
-      for (let i = 0; i < 4; i++) {
-        const c = pal[i] || DEFAULTS.palette[i];
-        flatPalette[i * 3] = c[0];
-        flatPalette[i * 3 + 1] = c[1];
-        flatPalette[i * 3 + 2] = c[2];
-      }
       gl.uniform3fv(locs.palette, flatPalette);
 
       if (options.backgroundImage && imageReady && bgTexture) {
@@ -615,10 +658,14 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
       if (Object.prototype.hasOwnProperty.call(nextOptions, 'backgroundImage')) {
         loadBgImage(nextOptions.backgroundImage);
       }
+      if (Object.prototype.hasOwnProperty.call(nextOptions, 'palette')) {
+        syncPalette();
+      }
       dirty = true;
       scheduleLoop();
     },
     refresh() {
+      geometryDirty = true;
       dirty = true;
       scheduleLoop();
     },
@@ -628,6 +675,8 @@ export function initLiquidGlass(areaElement, initialOptions = {}) {
       io.disconnect();
       ro.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
       document.removeEventListener('visibilitychange', onVisibility);
       motionQuery.removeEventListener('change', onMotionChange);
 

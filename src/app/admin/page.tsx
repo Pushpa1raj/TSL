@@ -4,10 +4,11 @@ import { connection } from 'next/server';
 import { getAuthContext } from '@/lib/supabase/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { AdminDashboardClient } from '@/components/auction/AdminDashboardClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function AdminContent() {
   await connection();
-  const auth = await getAuthContext();
+  const [auth, snapshot] = await Promise.all([getAuthContext(), fetchAuctionSnapshot()]);
 
   if (!auth.configured) {
     redirect('/login');
@@ -22,19 +23,12 @@ async function AdminContent() {
     redirect('/login');
   }
 
-  const snapshot = await fetchAuctionSnapshot();
   return <AdminDashboardClient initialSnapshot={snapshot} />;
 }
 
 export default function AdminPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading Admin Control Center…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton />}>
       <AdminContent />
     </Suspense>
   );

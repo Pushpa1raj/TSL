@@ -137,6 +137,7 @@ export function useAuctionRealtime(
     if (!supabase) return;
 
     let refetchTimer: ReturnType<typeof setTimeout> | null = null;
+    let hasConnectedOnce = false;
     const scheduleRefetch = () => {
       if (refetchTimer) clearTimeout(refetchTimer);
       refetchTimer = setTimeout(() => {
@@ -184,7 +185,12 @@ export function useAuctionRealtime(
       .subscribe((status: string) => {
         if (status === 'SUBSCRIBED') {
           setConnectionStatus('connected');
-          refreshSnapshot();
+          if (hasConnectedOnce) {
+            // Re-fetch authoritative state after a reconnect
+            refreshSnapshot();
+          } else {
+            hasConnectedOnce = true;
+          }
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           setConnectionStatus('reconnecting');
         } else if (status === 'CLOSED') {

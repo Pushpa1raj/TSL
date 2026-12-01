@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { getAuthContext } from '@/lib/supabase/server';
 import { TeamsListClient } from '@/components/auction/TeamsListClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function TeamsContent() {
   await connection();
@@ -20,13 +21,7 @@ async function TeamsContent() {
 
 export default function TeamsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading TSL Season 3 Teams…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton />}>
       <TeamsContent />
     </Suspense>
   );

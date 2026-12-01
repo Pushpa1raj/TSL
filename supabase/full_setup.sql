@@ -67,7 +67,7 @@ CREATE INDEX IF NOT EXISTS players_assigned_team_idx ON public.players (assigned
 CREATE TABLE IF NOT EXISTS public.auction_config (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   default_base_price bigint NOT NULL DEFAULT 10000000 CHECK (default_base_price > 0),
-  default_bid_increment bigint NOT NULL DEFAULT 5000000 CHECK (default_bid_increment > 0),
+  default_bid_increment bigint NOT NULL DEFAULT 1000000 CHECK (default_bid_increment > 0),
   timer_duration_seconds integer NOT NULL DEFAULT 30 CHECK (timer_duration_seconds >= 5 AND timer_duration_seconds <= 300),
   max_squad_size integer CHECK (max_squad_size IS NULL OR max_squad_size > 0),
   allow_unsold_reauction boolean NOT NULL DEFAULT true,
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS public.auction_state (
     CHECK (status IN ('idle', 'open', 'paused', 'sold', 'unsold', 'completed')),
   current_highest_bid bigint NOT NULL DEFAULT 0 CHECK (current_highest_bid >= 0),
   highest_bid_team_id uuid REFERENCES public.teams(id) ON DELETE SET NULL,
-  bid_increment bigint NOT NULL DEFAULT 5000000 CHECK (bid_increment > 0),
+  bid_increment bigint NOT NULL DEFAULT 1000000 CHECK (bid_increment > 0),
   timer_ends_at timestamptz,
   version bigint NOT NULL DEFAULT 0,
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -1157,7 +1157,7 @@ INSERT INTO public.auction_config (
   allow_unsold_reauction,
   auction_phase
 )
-VALUES (1, 10000000, 5000000, 30, NULL, true, 'not_started')
+VALUES (1, 10000000, 1000000, 30, NULL, true, 'not_started')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.auction_state (
@@ -1170,7 +1170,7 @@ INSERT INTO public.auction_state (
   timer_ends_at,
   version
 )
-VALUES (1, NULL, 'idle', 0, NULL, 5000000, NULL, 0)
+VALUES (1, NULL, 'idle', 0, NULL, 1000000, NULL, 0)
 ON CONFLICT (id) DO NOTHING;
 -- 005_seed_players.sql
 -- Complete verified TSL Season 3 Player Roster (114 players across 4th, 3rd, 2nd, and 1st Year)
@@ -1317,3 +1317,19 @@ CREATE INDEX IF NOT EXISTS auction_events_team_idx ON public.auction_events (tea
 CREATE INDEX IF NOT EXISTS auction_state_player_idx ON public.auction_state (current_player_id);
 CREATE INDEX IF NOT EXISTS auction_state_team_idx ON public.auction_state (highest_bid_team_id);
 CREATE INDEX IF NOT EXISTS bids_captain_idx ON public.bids (captain_profile_id);
+-- 007_default_increment_10l.sql
+-- Sets default minimum bid increment to ₹10 Lakh (1,000,000 rupees) so +10L, +20L, +50L, and +1 Cr quick bids are all valid.
+
+ALTER TABLE public.auction_config
+  ALTER COLUMN default_bid_increment SET DEFAULT 1000000;
+
+ALTER TABLE public.auction_state
+  ALTER COLUMN bid_increment SET DEFAULT 1000000;
+
+UPDATE public.auction_config
+SET default_bid_increment = 1000000
+WHERE id = 1 AND default_bid_increment = 5000000;
+
+UPDATE public.auction_state
+SET bid_increment = 1000000
+WHERE id = 1 AND bid_increment = 5000000;

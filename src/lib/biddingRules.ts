@@ -11,6 +11,18 @@ export function computeNextBidAmount(
   return auctionState.current_highest_bid + auctionState.bid_increment;
 }
 
+export function computeCustomIncrementBidAmount(
+  auctionState: AuctionState | null,
+  currentPlayer: Player | null,
+  incrementRupees: number
+): number {
+  if (!auctionState || !currentPlayer) return 0;
+  if (!auctionState.highest_bid_team_id || auctionState.current_highest_bid <= 0) {
+    return currentPlayer.base_price + incrementRupees;
+  }
+  return auctionState.current_highest_bid + incrementRupees;
+}
+
 export interface ClientBidEligibility {
   canBid: boolean;
   reason: string | null;
@@ -23,19 +35,24 @@ export function evaluateCaptainBidEligibility(params: {
   currentPlayer: Player | null;
   squadCount: number;
   maxSquadSize: number | null;
+  customBidAmount?: number;
 }): ClientBidEligibility {
-  const { team, auctionState, currentPlayer, squadCount, maxSquadSize } = params;
+  const { team, auctionState, currentPlayer, squadCount, maxSquadSize, customBidAmount } = params;
   if (!team) {
     return { canBid: false, reason: 'No team assigned to this captain account.', nextBidAmount: 0 };
   }
   if (!auctionState || !currentPlayer) {
-    return { canBid: false, reason: 'No player is currently on the auction block.', nextBidAmount: 0 };
+    return {
+      canBid: false,
+      reason: 'Waiting for auctioneer to select a player.',
+      nextBidAmount: 0,
+    };
   }
   if (auctionState.status === 'completed') {
     return { canBid: false, reason: 'The auction is completed.', nextBidAmount: 0 };
   }
   if (auctionState.status === 'paused' || auctionState.status === 'idle') {
-    return { canBid: false, reason: 'Bidding is currently paused by the auctioneer.', nextBidAmount: 0 };
+    return { canBid: false, reason: 'Waiting for auctioneer to open bidding.', nextBidAmount: 0 };
   }
   if (auctionState.status === 'sold') {
     return { canBid: false, reason: 'This player has already been sold.', nextBidAmount: 0 };
@@ -49,8 +66,8 @@ export function evaluateCaptainBidEligibility(params: {
   if (auctionState.highest_bid_team_id === team.id) {
     return {
       canBid: false,
-      reason: 'Your team currently holds the highest bid.',
-      nextBidAmount: computeNextBidAmount(auctionState, currentPlayer),
+      reason: 'Your team already holds the highest bid.',
+      nextBidAmount: customBidAmount ?? computeNextBidAmount(auctionState, currentPlayer),
     };
   }
   if (maxSquadSize !== null && squadCount >= maxSquadSize) {
@@ -61,14 +78,24 @@ export function evaluateCaptainBidEligibility(params: {
     };
   }
 
-  const nextBidAmount = computeNextBidAmount(auctionState, currentPlayer);
-  if (team.remaining_purse < nextBidAmount) {
+  const requiredMin = computeNextBidAmount(auctionState, currentPlayer);
+  const targetBid = customBidAmount ?? requiredMin;
+
+  if (targetBid < requiredMin) {
     return {
       canBid: false,
-      reason: 'Insufficient remaining purse for the next valid bid.',
-      nextBidAmount,
+      reason: 'Below minimum required bid increment.',
+      nextBidAmount: targetBid,
     };
   }
 
-  return { canBid: true, reason: null, nextBidAmount };
+  if (team.remaining_purse < targetBid) {
+    return {
+      canBid: false,
+      reason: 'Insufficient remaining purse for this bid.',
+      nextBidAmount: targetBid,
+    };
+  }
+
+  return { canBid: true, reason: null, nextBidAmount: targetBid };
 }

@@ -18,8 +18,11 @@ import { GlassNav } from '@/components/glass/GlassNav';
 import { TeamLogo } from '@/components/auction/TeamLogo';
 import { AuctionTimer } from '@/components/auction/AuctionTimer';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
-import { formatCrore } from '@/lib/currency';
-import { evaluateCaptainBidEligibility } from '@/lib/biddingRules';
+import { formatCrore, QUICK_BID_INCREMENTS } from '@/lib/currency';
+import {
+  computeCustomIncrementBidAmount,
+  evaluateCaptainBidEligibility,
+} from '@/lib/biddingRules';
 import { placeBidAction } from '@/app/actions/bidding';
 import { logoutAction } from '@/app/actions/auth';
 import type { AuctionSnapshot } from '@/types/auction';
@@ -44,6 +47,7 @@ export function CaptainDashboardClient({
 
   const [tab, setTab] = useState<'bidding' | 'squad' | 'history'>('bidding');
   const [bidFeedback, setBidFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pendingLabel, setPendingLabel] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const myTeam = useMemo(
@@ -72,23 +76,26 @@ export function CaptainDashboardClient({
   );
 
   const state = snapshot.auctionState;
-  const eligibility = evaluateCaptainBidEligibility({
+  const maxSquadSize = snapshot.config?.max_squad_size ?? null;
+
+  const baseEligibility = evaluateCaptainBidEligibility({
     team: myTeam,
     auctionState: state,
     currentPlayer,
     squadCount: myPurchases.length,
-    maxSquadSize: snapshot.config?.max_squad_size ?? null,
+    maxSquadSize,
   });
 
-  const handlePlaceBid = () => {
-    if (!currentPlayer || !state || !eligibility.canBid) return;
+  const submitBid = (bidAmount: number, label: string) => {
+    if (!currentPlayer || !state) return;
     setBidFeedback(null);
+    setPendingLabel(label);
 
     startTransition(async () => {
       const res = await placeBidAction({
         playerId: currentPlayer.id,
         expectedVersion: state.version,
-        bidAmount: eligibility.nextBidAmount,
+        bidAmount,
       });
 
       if (res.ok && res.data) {
@@ -102,6 +109,7 @@ export function CaptainDashboardClient({
           text: res.error || 'Bid rejected.',
         });
       }
+      setPendingLabel(null);
       await refreshSnapshot();
     });
   };
@@ -119,9 +127,10 @@ export function CaptainDashboardClient({
 
   const totalSpent = myTeam.starting_purse - myTeam.remaining_purse;
   const isLeading = state?.highest_bid_team_id === myTeam.id;
+  const hasOpeningBid = Boolean(state?.highest_bid_team_id && state.current_highest_bid > 0);
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24 sm:pb-16">
       <GlassNav
         role="captain"
         teamName={myTeam.name}
@@ -129,19 +138,19 @@ export function CaptainDashboardClient({
         onToggleMute={onToggleMute}
       />
 
-      <main className="mx-auto mt-5 flex w-full max-w-5xl flex-col gap-5 px-3 sm:px-6">
+      <main className="mx-auto mt-4 flex w-full max-w-5xl flex-col gap-4 px-3 sm:mt-5 sm:gap-5 sm:px-6">
         {/* Outbid / Sold / Status Banner */}
         {notice ? (
           <div
-            className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm backdrop-blur-md ${
+            className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-xs backdrop-blur-md sm:px-4 sm:py-3 sm:text-sm ${
               notice.tone === 'outbid'
                 ? 'border-rose-400/50 bg-rose-500/20 text-rose-100'
                 : 'border-sky-300/45 bg-sky-400/15 text-sky-50'
             }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              <div>
+              <div className="min-w-0 truncate">
                 <span className="font-semibold">{notice.title}: </span>
                 <span>{notice.message}</span>
               </div>
@@ -149,7 +158,7 @@ export function CaptainDashboardClient({
             <button
               type="button"
               onClick={clearNotice}
-              className="text-xs font-semibold text-white/75 hover:text-white"
+              className="shrink-0 text-xs font-semibold text-white/75 hover:text-white"
             >
               Dismiss
             </button>
@@ -158,57 +167,64 @@ export function CaptainDashboardClient({
 
         {/* Zone 1: Team Header Card */}
         <LiquidGlassArea
-          className="rounded-[2rem] border border-white/15"
+          className="rounded-3xl border border-white/15 sm:rounded-[2rem]"
           options={{ rimWidth: 36, bend: 1.4, dispersion: 0.22, zoom: 1.06, highlight: 0.9 }}
         >
-          <GlassCard className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <TeamLogo team={myTeam} size="lg" />
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-sky-200">
-                    Captain Console · {captainName || myTeam.captain_name}
+          <GlassCard className="p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <TeamLogo team={myTeam} size="md" />
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-sky-200 sm:text-xs">
+                    Captain · {captainName || myTeam.captain_name}
                   </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-white">
+                  <h1 className="truncate text-xl font-bold tracking-tight text-white sm:text-2xl">
                     {myTeam.name}
                   </h1>
                 </div>
               </div>
 
               <form action={logoutAction}>
-                <GlassButton type="submit" variant="secondary" useGlass={false} className="bg-white/10">
-                  <LogOut className="h-4 w-4" />
+                <GlassButton
+                  type="submit"
+                  variant="secondary"
+                  useGlass={false}
+                  className="bg-white/10 px-3 py-2 text-xs sm:px-4 sm:text-sm"
+                >
+                  <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   <span>Sign Out</span>
                 </GlassButton>
               </form>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4">
-              <div className="rounded-2xl border border-emerald-300/25 bg-emerald-400/10 p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase text-emerald-100/75">
-                  <Wallet className="h-3.5 w-3.5" />
-                  <span>Remaining</span>
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-4">
+              <div className="min-w-0 rounded-2xl border border-emerald-300/25 bg-emerald-400/10 p-2.5 sm:p-3.5">
+                <div className="flex items-center gap-1 text-[10px] font-medium uppercase text-emerald-100/75 sm:text-[11px]">
+                  <Wallet className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">Remaining</span>
                 </div>
-                <div className="mt-1 text-lg font-bold tabular-nums text-emerald-100 sm:text-2xl">
+                <div className="mt-1 truncate text-sm font-bold tabular-nums text-emerald-100 sm:text-2xl">
                   {formatCrore(myTeam.remaining_purse)}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-3.5">
-                <div className="text-[11px] font-medium uppercase text-white/55">Total Spent</div>
-                <div className="mt-1 text-lg font-bold tabular-nums text-amber-200 sm:text-2xl">
+              <div className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.05] p-2.5 sm:p-3.5">
+                <div className="truncate text-[10px] font-medium uppercase text-white/55 sm:text-[11px]">
+                  Spent
+                </div>
+                <div className="mt-1 truncate text-sm font-bold tabular-nums text-amber-200 sm:text-2xl">
                   {formatCrore(totalSpent)}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase text-white/55">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>Squad</span>
+              <div className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.05] p-2.5 sm:p-3.5">
+                <div className="flex items-center gap-1 text-[10px] font-medium uppercase text-white/55 sm:text-[11px]">
+                  <Users className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">Squad</span>
                 </div>
-                <div className="mt-1 text-lg font-bold tabular-nums text-white sm:text-2xl">
+                <div className="mt-1 truncate text-sm font-bold tabular-nums text-white sm:text-2xl">
                   {myPurchases.length}
-                  {snapshot.config?.max_squad_size ? ` / ${snapshot.config.max_squad_size}` : ''}
+                  {maxSquadSize ? ` / ${maxSquadSize}` : ''}
                 </div>
               </div>
             </div>
@@ -216,7 +232,7 @@ export function CaptainDashboardClient({
         </LiquidGlassArea>
 
         {/* Navigation Tabs */}
-        <div className="flex justify-center sm:justify-start">
+        <div className="flex justify-start">
           <GlassTabs
             value={tab}
             onChange={setTab}
@@ -229,12 +245,12 @@ export function CaptainDashboardClient({
         </div>
 
         {tab === 'bidding' ? (
-          /* Zone 2: Live Mobile-First Bidding Deck */
+          /* Zone 2: Live Mobile-First Bidding Deck (Bid Controls ALWAYS visible) */
           <LiquidGlassArea
-            className="rounded-[2rem] border border-white/15"
+            className="rounded-3xl border border-white/15 sm:rounded-[2rem]"
             options={{ rimWidth: 38, bend: 1.45, dispersion: 0.24, zoom: 1.06, highlight: 0.92 }}
           >
-            <GlassCard className="p-5 sm:p-7">
+            <GlassCard className="p-4 sm:p-7">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <GlassBadge
@@ -253,7 +269,9 @@ export function CaptainDashboardClient({
                     }
                   >
                     <Gavel className="h-3.5 w-3.5" />
-                    <span className="capitalize">{state?.status ?? 'idle'}</span>
+                    <span className="capitalize">
+                      {state?.status === 'idle' ? 'Waiting' : state?.status ?? 'idle'}
+                    </span>
                   </GlassBadge>
                   <AuctionTimer
                     timerEndsAt={state?.timer_ends_at ?? null}
@@ -269,95 +287,152 @@ export function CaptainDashboardClient({
               </div>
 
               {state?.status === 'completed' ? (
-                <div className="flex flex-col items-center py-10 text-center">
+                <div className="flex flex-col items-center py-8 text-center">
                   <Trophy className="mb-3 h-10 w-10 text-amber-300" />
                   <h2 className="text-xl font-bold text-white">Auction Completed</h2>
                   <p className="mt-1 text-sm text-white/65">
                     Bidding has closed. View your final squad in the My Squad tab or on the Results page.
                   </p>
                 </div>
-              ) : currentPlayer ? (
-                <div className="space-y-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <div className="flex flex-wrap gap-1.5 text-xs">
-                        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-sky-200">
-                          {currentPlayer.academic_year}
-                        </span>
-                        <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-white/80">
-                          {currentPlayer.department}
-                        </span>
-                        {currentPlayer.category ? (
-                          <span className="rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-amber-100">
-                            Cat {currentPlayer.category}
+              ) : (
+                <div className="space-y-4 sm:space-y-5">
+                  {currentPlayer ? (
+                    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap gap-1.5 text-xs">
+                          <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-sky-200">
+                            {currentPlayer.academic_year}
                           </span>
-                        ) : null}
+                          <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-white/80">
+                            {currentPlayer.department}
+                          </span>
+                          {currentPlayer.category ? (
+                            <span className="rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-amber-100">
+                              Cat {currentPlayer.category}
+                            </span>
+                          ) : null}
+                        </div>
+                        <h2 className="mt-2 truncate text-2xl font-bold text-white sm:text-3xl">
+                          {currentPlayer.name}
+                        </h2>
+                        <p className="text-sm font-medium text-sky-200">
+                          {currentPlayer.cricket_role} · Base {formatCrore(currentPlayer.base_price)}
+                        </p>
                       </div>
-                      <h2 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
-                        {currentPlayer.name}
-                      </h2>
-                      <p className="text-sm font-medium text-sky-200">
-                        {currentPlayer.cricket_role} · Base {formatCrore(currentPlayer.base_price)}
+
+                      <div className="rounded-2xl border border-sky-300/30 bg-sky-400/10 px-4 py-3 sm:px-5 sm:py-3.5 sm:text-right">
+                        <div className="text-[11px] uppercase tracking-wider text-sky-200/80">
+                          {hasOpeningBid ? 'Current Highest Bid' : 'Opening Base Price'}
+                        </div>
+                        <div className="mt-0.5 text-2xl font-bold tabular-nums text-white">
+                          {hasOpeningBid
+                            ? formatCrore(state?.current_highest_bid)
+                            : formatCrore(currentPlayer.base_price)}
+                        </div>
+                        <div className="text-xs text-white/75">
+                          {leadingTeam ? `Leading: ${leadingTeam.name}` : 'No bids placed yet'}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4 text-center sm:p-5">
+                      <div className="text-sm font-semibold text-white">
+                        No Player Currently on Stage
+                      </div>
+                      <p className="mt-1 text-xs text-white/60">
+                        Your bid controls below will activate automatically the moment the auctioneer stages a player and starts bidding.
                       </p>
                     </div>
-
-                    <div className="rounded-2xl border border-sky-300/30 bg-sky-400/10 px-5 py-3.5 sm:text-right">
-                      <div className="text-xs uppercase tracking-wider text-sky-200/80">
-                        Current Highest Bid
-                      </div>
-                      <div className="mt-0.5 text-2xl font-bold tabular-nums text-white">
-                        {state?.highest_bid_team_id
-                          ? formatCrore(state.current_highest_bid)
-                          : 'Opening Bid'}
-                      </div>
-                      <div className="text-xs text-white/75">
-                        {leadingTeam ? `Leading: ${leadingTeam.name}` : 'No bids placed yet'}
-                      </div>
-                    </div>
-                  </div>
+                  )}
 
                   {/* Paused indicator */}
                   {state?.status === 'paused' ? (
-                    <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3 text-sm text-amber-100">
-                      <PauseCircle className="h-5 w-5 shrink-0" />
-                      <span>Auction is currently paused by the administrator. Bidding is locked.</span>
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300/40 bg-amber-400/15 px-3.5 py-2.5 text-xs text-amber-100 sm:px-4 sm:py-3 sm:text-sm">
+                      <PauseCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                      <span>Bidding is paused by the auctioneer. Buttons lock until resumed.</span>
                     </div>
                   ) : null}
 
-                  {/* Big Thumb-Friendly Mobile Place Bid Action */}
-                  <div className="sticky bottom-3 z-30 space-y-2 rounded-2xl bg-black/65 p-2 backdrop-blur-md sm:static sm:space-y-3 sm:bg-transparent sm:p-0 sm:pt-1 sm:backdrop-blur-none">
+                  {/* Always-Visible Mobile-Friendly Bidding Deck */}
+                  <div className="sticky bottom-2 z-30 space-y-2.5 rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur-xl sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+                    {/* 4 Quick-Bid Increment Buttons: +10 Lakh, +20 Lakh, +50 Lakh, +1 Cr */}
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-white/65">
+                        <span>Quick Bid Increments</span>
+                        <span>Min step: {formatCrore(state?.bid_increment ?? 1_000_000)}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {QUICK_BID_INCREMENTS.map((step) => {
+                          const targetAmount = computeCustomIncrementBidAmount(
+                            state,
+                            currentPlayer,
+                            step.amount
+                          );
+                          const stepEligibility = evaluateCaptainBidEligibility({
+                            team: myTeam,
+                            auctionState: state,
+                            currentPlayer,
+                            squadCount: myPurchases.length,
+                            maxSquadSize,
+                            customBidAmount: targetAmount,
+                          });
+                          const isThisPending = isPending && pendingLabel === step.label;
+
+                          return (
+                            <GlassButton
+                              key={step.label}
+                              type="button"
+                              variant={stepEligibility.canBid ? 'secondary' : 'ghost'}
+                              useGlass={false}
+                              disabled={!stepEligibility.canBid || isPending}
+                              onClick={() => submitBid(targetAmount, step.label)}
+                              className={`flex-col gap-0.5 py-2.5 text-center ${
+                                stepEligibility.canBid
+                                  ? 'border-sky-300/35 bg-sky-400/15 text-white hover:border-sky-200/60 hover:bg-sky-400/25'
+                                  : 'border-white/10 bg-white/[0.04] text-white/45'
+                              }`}
+                            >
+                              <span className="text-sm font-bold leading-tight">
+                                {isThisPending ? 'Bidding…' : step.label}
+                              </span>
+                              <span className="text-[11px] font-medium tabular-nums opacity-80">
+                                {currentPlayer ? `→ ${formatCrore(targetAmount)}` : 'Ready'}
+                              </span>
+                            </GlassButton>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Primary Place Bid Button */}
                     <GlassButton
                       type="button"
-                      variant={eligibility.canBid ? 'primary' : 'secondary'}
+                      variant={baseEligibility.canBid ? 'primary' : 'secondary'}
                       useGlass={false}
-                      disabled={!eligibility.canBid || isPending}
-                      onClick={handlePlaceBid}
-                      className={`w-full py-4 text-base font-bold sm:py-5 sm:text-lg ${
-                        eligibility.canBid
-                          ? 'bg-gradient-to-r from-sky-500/40 to-emerald-500/40 hover:from-sky-500/50 hover:to-emerald-500/50'
-                          : 'bg-white/5'
+                      disabled={!baseEligibility.canBid || isPending}
+                      onClick={() => submitBid(baseEligibility.nextBidAmount, 'primary')}
+                      className={`w-full py-4 text-base font-bold sm:py-4 sm:text-lg ${
+                        baseEligibility.canBid
+                          ? 'bg-gradient-to-r from-sky-500/45 to-emerald-500/45 hover:from-sky-500/55 hover:to-emerald-500/55'
+                          : 'border-white/15 bg-white/[0.06]'
                       }`}
                     >
                       <Gavel className="h-5 w-5 shrink-0" />
                       <span className="truncate">
-                        {isPending
+                        {isPending && pendingLabel === 'primary'
                           ? 'Submitting Bid…'
-                          : eligibility.canBid
-                            ? `Place Bid · ${formatCrore(eligibility.nextBidAmount)}`
-                            : eligibility.reason || 'Bidding Unavailable'}
+                          : baseEligibility.canBid
+                            ? hasOpeningBid
+                              ? `Place Bid · ${formatCrore(baseEligibility.nextBidAmount)}`
+                              : `Bid Base Price · ${formatCrore(baseEligibility.nextBidAmount)}`
+                            : baseEligibility.reason || 'Bidding Unavailable'}
                       </span>
                     </GlassButton>
-
-                    {eligibility.canBid ? (
-                      <p className="text-center text-xs text-white/60">
-                        Increment: {formatCrore(state?.bid_increment ?? 0)} · Validated atomically by server
-                      </p>
-                    ) : null}
                   </div>
 
                   {bidFeedback ? (
                     <div
-                      className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
+                      className={`rounded-2xl border px-4 py-3 text-xs font-medium sm:text-sm ${
                         bidFeedback.ok
                           ? 'border-emerald-300/45 bg-emerald-500/15 text-emerald-100'
                           : 'border-rose-300/45 bg-rose-500/15 text-rose-100'
@@ -367,38 +442,36 @@ export function CaptainDashboardClient({
                     </div>
                   ) : null}
                 </div>
-              ) : (
-                <div className="py-12 text-center text-sm text-white/65">
-                  Waiting for the administrator to select the next player.
-                </div>
               )}
             </GlassCard>
           </LiquidGlassArea>
         ) : null}
 
         {tab === 'squad' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-            <GlassCard className="p-5 sm:p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white">
+          <LiquidGlassArea className="rounded-3xl border border-white/15 sm:rounded-[2rem]">
+            <GlassCard className="p-4 sm:p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-white sm:text-lg">
                   Purchased Squad ({myPurchases.length})
                 </h2>
-                <span className="text-xs text-white/60">Read-only · Verified by Auctioneer</span>
+                <span className="text-xs text-white/60">Read-only · Auctioneer Verified</span>
               </div>
               {myPurchases.length > 0 ? (
                 <div className="divide-y divide-white/10">
                   {myPurchases.map((p) => {
                     const pl = snapshot.players.find((x) => x.id === p.player_id);
                     return (
-                      <div key={p.id} className="flex items-center justify-between py-3 text-sm">
-                        <div>
-                          <div className="font-semibold text-white">{pl?.name ?? 'Player'}</div>
-                          <div className="text-xs text-white/60">
+                      <div key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-white">
+                            {pl?.name ?? 'Player'}
+                          </div>
+                          <div className="truncate text-xs text-white/60">
                             {pl?.cricket_role} · {pl?.academic_year} · {pl?.department}
                             {pl?.category ? ` · Cat ${pl.category}` : ''}
                           </div>
                         </div>
-                        <div className="font-bold tabular-nums text-sky-200">
+                        <div className="shrink-0 font-bold tabular-nums text-sky-200">
                           {formatCrore(p.final_price)}
                         </div>
                       </div>
@@ -415,25 +488,29 @@ export function CaptainDashboardClient({
         ) : null}
 
         {tab === 'history' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-            <GlassCard className="p-5 sm:p-6">
+          <LiquidGlassArea className="rounded-3xl border border-white/15 sm:rounded-[2rem]">
+            <GlassCard className="p-4 sm:p-6">
               <div className="mb-4 flex items-center gap-2">
                 <History className="h-4 w-4 text-sky-300" />
-                <h2 className="text-lg font-semibold text-white">Team Bidding History</h2>
+                <h2 className="text-base font-semibold text-white sm:text-lg">
+                  Team Bidding History
+                </h2>
               </div>
               {myBids.length > 0 ? (
                 <div className="divide-y divide-white/10 text-sm">
                   {myBids.map((b) => {
                     const pl = snapshot.players.find((x) => x.id === b.player_id);
                     return (
-                      <div key={b.id} className="flex items-center justify-between py-2.5">
-                        <div>
-                          <div className="font-medium text-white">{pl?.name ?? 'Player'}</div>
+                      <div key={b.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-white">
+                            {pl?.name ?? 'Player'}
+                          </div>
                           <div className="text-xs text-white/55">
                             {new Date(b.created_at).toLocaleTimeString()}
                           </div>
                         </div>
-                        <div className="font-semibold tabular-nums text-white">
+                        <div className="shrink-0 font-semibold tabular-nums text-white">
                           {formatCrore(b.amount)}
                         </div>
                       </div>
@@ -441,7 +518,9 @@ export function CaptainDashboardClient({
                   })}
                 </div>
               ) : (
-                <p className="py-8 text-center text-sm text-white/60">No bids placed by your team yet.</p>
+                <p className="py-8 text-center text-sm text-white/60">
+                  No bids placed by your team yet.
+                </p>
               )}
             </GlassCard>
           </LiquidGlassArea>

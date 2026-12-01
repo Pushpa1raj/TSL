@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { fetchAuctionSnapshot } from '@/lib/auctionData';
 import { getAuthContext } from '@/lib/supabase/server';
 import { PublicLiveAuctionClient } from '@/components/auction/PublicLiveAuctionClient';
+import { PageShellSkeleton } from '@/components/auction/PageShellSkeleton';
 
 async function LiveAuctionContent() {
   await connection();
@@ -20,13 +21,7 @@ async function LiveAuctionContent() {
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-white/70">
-          Loading TSL Season 3 Live Auction Stage…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageShellSkeleton />}>
       <LiveAuctionContent />
     </Suspense>
   );

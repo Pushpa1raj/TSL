@@ -41,7 +41,7 @@ export async function fetchAuctionSnapshot(): Promise<AuctionSnapshot> {
         .from('bids')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(80),
+        .limit(50),
       supabase
         .from('purchases')
         .select('*')
@@ -51,7 +51,7 @@ export async function fetchAuctionSnapshot(): Promise<AuctionSnapshot> {
         .from('auction_events')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(100),
+        .limit(50),
     ]);
 
   return {

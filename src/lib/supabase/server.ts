@@ -36,7 +36,22 @@ export interface AuthContext {
   team: Team | null;
 }
 
+interface ProfileWithTeam extends Profile {
+  team: Team | null;
+}
+
 export async function getAuthContext(): Promise<AuthContext> {
+  if (!isSupabaseConfigured()) {
+    return { configured: false, userId: null, email: null, profile: null, team: null };
+  }
+
+  // Fast path: skip Supabase Auth round-trip when visitor has no Supabase session cookie
+  const cookieStore = await cookies();
+  const hasSessionCookie = cookieStore.getAll().some((c) => c.name.startsWith('sb-'));
+  if (!hasSessionCookie) {
+    return { configured: true, userId: null, email: null, profile: null, team: null };
+  }
+
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return { configured: false, userId: null, email: null, profile: null, team: null };
@@ -50,27 +65,31 @@ export async function getAuthContext(): Promise<AuthContext> {
     return { configured: true, userId: null, email: null, profile: null, team: null };
   }
 
-  const { data: profile } = await supabase
+  // Single joined query for profile + team
+  const { data: profileWithTeam } = await supabase
     .from('profiles')
-    .select('*')
+    .select('*, team:teams(*)')
     .eq('auth_user_id', user.id)
-    .maybeSingle<Profile>();
+    .maybeSingle<ProfileWithTeam>();
 
-  let team: Team | null = null;
-  if (profile?.team_id) {
-    const { data: teamRow } = await supabase
-      .from('teams')
-      .select('*')
-      .eq('id', profile.team_id)
-      .maybeSingle<Team>();
-    team = teamRow ?? null;
-  }
+  const team = profileWithTeam?.team ?? null;
+  const profile: Profile | null = profileWithTeam
+    ? {
+        id: profileWithTeam.id,
+        auth_user_id: profileWithTeam.auth_user_id,
+        username: profileWithTeam.username,
+        role: profileWithTeam.role,
+        team_id: profileWithTeam.team_id,
+        display_name: profileWithTeam.display_name,
+        created_at: profileWithTeam.created_at,
+      }
+    : null;
 
   return {
     configured: true,
     userId: user.id,
     email: user.email ?? null,
-    profile: profile ?? null,
+    profile,
     team,
   };
 }
