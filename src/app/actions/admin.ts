@@ -171,6 +171,23 @@ export async function completeAuctionAction(): Promise<ActionResult> {
   return { ok: true };
 }
 
+export async function resetTestAuctionAction(input: {
+  confirmation: string;
+  resetBasePrices: boolean;
+}): Promise<ActionResult> {
+  const ctx = await requireAdminClient();
+  if ('error' in ctx) return { ok: false, error: ctx.error };
+
+  const { error } = await ctx.supabase.rpc('admin_reset_test_auction', {
+    p_confirmation: input.confirmation.trim(),
+    p_reset_player_base_prices: input.resetBasePrices,
+  });
+  if (error) return { ok: false, error: parseRpcError(error) };
+
+  revalidateAllAuctionRoutes();
+  return { ok: true };
+}
+
 export async function updateTeamDetailsAction(input: {
   teamId: string;
   name: string;

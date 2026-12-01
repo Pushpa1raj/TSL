@@ -57,8 +57,7 @@ export function TeamsListClient({
       <GlassNav role={role} teamName={myTeamName} muted={muted} onToggleMute={onToggleMute} />
 
       <main className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-5 px-3 sm:mt-5 sm:px-6">
-        {/* Header Summary */}
-        <LiquidGlassArea className="rounded-3xl border border-white/15 sm:rounded-[2rem]">
+        <LiquidGlassArea className="rounded-3xl">
           <GlassCard className="p-4 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -87,9 +86,9 @@ export function TeamsListClient({
           </GlassCard>
         </LiquidGlassArea>
 
-        {/* 6 Teams Grid (6 glass cards <= 12 shapes) */}
+        {/* 6 Teams Grid */}
         <LiquidGlassArea
-          className="rounded-3xl border border-white/15 p-3 sm:rounded-[2rem] sm:p-5"
+          className="rounded-3xl"
           options={{
             rimWidth: 34,
             bend: 1.35,
@@ -132,25 +131,25 @@ export function TeamsListClient({
                       {isLeading ? <GlassBadge tone="live">Leading</GlassBadge> : null}
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
+                      <div>
                         <div className="text-[10px] uppercase text-white/50">Start</div>
                         <div className="mt-0.5 font-semibold tabular-nums text-white/85">
                           {formatCrore(team.starting_purse, true)}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                      <div>
                         <div className="text-[10px] uppercase text-white/50">Spent</div>
                         <div className="mt-0.5 font-semibold tabular-nums text-amber-200">
                           {formatCrore(spent)}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-emerald-300/20 bg-emerald-400/10 p-2.5">
+                      <div>
                         <div className="flex items-center gap-1 text-[10px] uppercase text-emerald-100/70">
                           <Wallet className="h-3 w-3 shrink-0" />
                           <span>Left</span>
                         </div>
-                        <div className="mt-0.5 font-bold tabular-nums text-emerald-100">
+                        <div className="mt-0.5 font-bold tabular-nums text-emerald-200">
                           {formatCrore(team.remaining_purse)}
                         </div>
                       </div>
@@ -166,7 +165,7 @@ export function TeamsListClient({
                     <button
                       type="button"
                       onClick={() => toggleExpand(team.id)}
-                      className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/[0.08]"
+                      className="mt-4 flex w-full items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold text-white/85 transition hover:text-white"
                     >
                       <span className="flex items-center gap-1.5">
                         <Users className="h-3.5 w-3.5 text-sky-300" />
@@ -180,14 +179,14 @@ export function TeamsListClient({
                     </button>
 
                     {isExpanded ? (
-                      <div className="mt-2.5 max-h-56 space-y-1.5 overflow-y-auto pr-0.5 text-xs">
+                      <div className="mt-2 max-h-56 divide-y divide-white/10 overflow-y-auto text-xs">
                         {teamPurchases.length > 0 ? (
                           teamPurchases.map((p) => {
                             const pl = snapshot.players.find((x) => x.id === p.player_id);
                             return (
                               <div
                                 key={p.id}
-                                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"
+                                className="flex items-center justify-between gap-2 py-2"
                               >
                                 <div className="min-w-0">
                                   <div className="truncate font-semibold text-white">
@@ -205,7 +204,7 @@ export function TeamsListClient({
                             );
                           })
                         ) : (
-                          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-4 text-center text-white/50">
+                          <div className="py-4 text-center text-white/50">
                             No players purchased yet.
                           </div>
                         )}

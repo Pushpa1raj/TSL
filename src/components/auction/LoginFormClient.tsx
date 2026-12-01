@@ -13,7 +13,7 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
 
   return (
     <LiquidGlassArea
-      className="mx-auto w-full max-w-md rounded-[2rem] border border-white/15 shadow-[0_24px_70px_rgba(0,0,0,0.55)]"
+      className="mx-auto w-full max-w-md rounded-3xl"
       options={{
         rimWidth: 38,
         bend: 1.4,
@@ -22,7 +22,7 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
         highlight: 0.9,
       }}
     >
-      <GlassCard className="p-7 sm:p-8">
+      <GlassCard className="p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-300/40 bg-sky-400/15 text-sky-200">
             <ShieldCheck className="h-5 w-5" />

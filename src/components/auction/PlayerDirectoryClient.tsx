@@ -27,6 +27,18 @@ export function PlayerDirectoryClient({
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
+  const counts = useMemo(() => {
+    let pending = 0;
+    let sold = 0;
+    let unsold = 0;
+    for (const p of snapshot.players) {
+      if (p.auction_status === 'pending') pending++;
+      else if (p.auction_status === 'sold') sold++;
+      else if (p.auction_status === 'unsold') unsold++;
+    }
+    return { total: snapshot.players.length, pending, sold, unsold };
+  }, [snapshot.players]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return snapshot.players.filter((p) => {
@@ -54,10 +66,10 @@ export function PlayerDirectoryClient({
     <div className="min-h-screen pb-16">
       <GlassNav role={role} teamName={myTeamName} muted={muted} onToggleMute={onToggleMute} />
 
-      <main className="mx-auto mt-5 flex w-full max-w-7xl flex-col gap-5 px-3 sm:px-6">
-        <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-          <GlassCard className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+      <main className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-5 px-3 sm:mt-5 sm:px-6">
+        <LiquidGlassArea className="rounded-3xl">
+          <GlassCard className="p-4 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200">
                   <Users className="h-4 w-4" />
@@ -65,15 +77,26 @@ export function PlayerDirectoryClient({
                 </div>
                 <h1 className="mt-1 text-2xl font-bold text-white">Public Player Directory</h1>
               </div>
-              <div className="text-sm text-white/70">
-                Showing <span className="font-semibold text-white">{filtered.length}</span> of{' '}
-                {snapshot.players.length} players
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-white/10 px-3 py-1 font-semibold text-white">
+                  Showing {filtered.length} / {counts.total}
+                </span>
+                <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-white/75">
+                  Pending: {counts.pending}
+                </span>
+                <span className="rounded-full bg-sky-400/15 px-2.5 py-1 text-sky-200">
+                  Sold: {counts.sold}
+                </span>
+                <span className="rounded-full bg-rose-400/15 px-2.5 py-1 text-rose-200">
+                  Unsold: {counts.unsold}
+                </span>
               </div>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-white/45" />
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-white/45" />
                 <GlassInput
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -112,7 +135,7 @@ export function PlayerDirectoryClient({
         </LiquidGlassArea>
 
         {/* Mobile Card View + Desktop Table inside Liquid Glass Container */}
-        <LiquidGlassArea className="rounded-3xl border border-white/15 sm:rounded-[2rem]">
+        <LiquidGlassArea className="rounded-3xl">
           <GlassCard className="overflow-hidden p-0">
             {/* Mobile Cards (< md) */}
             <div className="divide-y divide-white/10 md:hidden">
@@ -122,7 +145,7 @@ export function PlayerDirectoryClient({
                     ? snapshot.teams.find((t) => t.id === p.assigned_team_id)
                     : null;
                   return (
-                    <div key={p.id} className="space-y-2.5 p-4">
+                    <div key={p.id} className="space-y-2 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="truncate text-base font-semibold text-white">
@@ -156,11 +179,11 @@ export function PlayerDirectoryClient({
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5">
+                          <span className="rounded-full bg-white/10 px-2.5 py-0.5">
                             {p.academic_year}
                           </span>
                           {p.category ? (
-                            <span className="rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-amber-100">
+                            <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-amber-100">
                               Cat {p.category}
                             </span>
                           ) : null}

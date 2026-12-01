@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useTransition } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   FileText,
@@ -33,7 +34,13 @@ import { TeamLogo } from '@/components/auction/TeamLogo';
 import { AuctionTimer } from '@/components/auction/AuctionTimer';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
 import { createClient } from '@/lib/supabase/client';
-import { croresToRupees, formatCrore, rupeesToCrores } from '@/lib/currency';
+import {
+  croresToRupees,
+  formatCrore,
+  ONE_CRORE,
+  ONE_LAKH,
+  rupeesToCrores,
+} from '@/lib/currency';
 import { exportAuctionCsv, exportAuctionPdf } from '@/lib/exportResults';
 import { logoutAction } from '@/app/actions/auth';
 import {
@@ -45,6 +52,7 @@ import {
   openBiddingAction,
   pauseBiddingAction,
   requeuePlayerAction,
+  resetTestAuctionAction,
   selectPlayerAction,
   skipPlayerAction,
   undoLastTransactionAction,
@@ -53,6 +61,13 @@ import {
   updateTeamDetailsAction,
 } from '@/app/actions/admin';
 import type { AcademicYear, AuctionSnapshot, Player, PlayerCategory } from '@/types/auction';
+
+const INCREMENT_PRESETS = [
+  { label: '₹10L', cr: '0.1', rupees: 10 * ONE_LAKH },
+  { label: '₹20L', cr: '0.2', rupees: 20 * ONE_LAKH },
+  { label: '₹50L', cr: '0.5', rupees: 50 * ONE_LAKH },
+  { label: '₹1 Cr', cr: '1', rupees: 1 * ONE_CRORE },
+];
 
 export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: AuctionSnapshot }) {
   const { snapshot, muted, onToggleMute, refreshSnapshot } = useAuctionRealtime(initialSnapshot, null);
@@ -67,9 +82,22 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
     String(rupeesToCrores(initialSnapshot.auctionState?.bid_increment ?? 1_000_000))
   );
 
-  // Undo Modal
+  // Sync increment input when live auctionState updates remotely
+  const [lastSyncedInc, setLastSyncedInc] = useState(snapshot.auctionState?.bid_increment);
+  if (snapshot.auctionState?.bid_increment && snapshot.auctionState.bid_increment !== lastSyncedInc) {
+    setLastSyncedInc(snapshot.auctionState.bid_increment);
+    setIncrementCrInput(String(rupeesToCrores(snapshot.auctionState.bid_increment)));
+  }
+
+  // Confirmation Modals for Destructive / Final Settlement Actions
+  const [confirmAction, setConfirmAction] = useState<
+    null | 'sold' | 'unsold' | 'skip' | 'complete'
+  >(null);
   const [undoOpen, setUndoOpen] = useState(false);
   const [undoReason, setUndoReason] = useState('');
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetBasePrices, setResetBasePrices] = useState(true);
 
   // Player Management Modal / Search
   const [playerSearch, setPlayerSearch] = useState('');
@@ -249,27 +277,43 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
     }
   };
 
+  const canOpen =
+    Boolean(currentPlayer) &&
+    state?.status !== 'open' &&
+    state?.status !== 'sold' &&
+    state?.status !== 'unsold' &&
+    state?.status !== 'completed';
+  const canPause = state?.status === 'open';
+  const canSettle = Boolean(currentPlayer) && ['open', 'paused'].includes(state?.status ?? '');
+  const canSold = canSettle && Boolean(state?.highest_bid_team_id);
+
   return (
     <div className="min-h-screen pb-20">
       <GlassNav role="admin" muted={muted} onToggleMute={onToggleMute} />
 
-      <main className="mx-auto mt-5 flex w-full max-w-7xl flex-col gap-5 px-3 sm:px-6">
+      <main className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-5 px-3 sm:mt-5 sm:px-6">
         {/* Top Admin Header */}
-        <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-          <GlassCard className="p-5 sm:p-6">
+        <LiquidGlassArea className="rounded-3xl">
+          <GlassCard className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-400/15 text-amber-200">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-400/15 text-amber-200">
                   <Shield className="h-5 w-5" />
                 </div>
-                <div>
-                  <h1 className="text-xl font-bold text-white sm:text-2xl">
-                    TSL Season 3 Auctioneer Control Center
+                <div className="min-w-0">
+                  <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">
+                    Auctioneer Control Center
                   </h1>
-                  <p className="text-xs text-white/65">
-                    Phase: <span className="font-semibold text-white">{snapshot.config?.auction_phase ?? 'not_started'}</span> · Sold:{' '}
-                    {snapshot.purchases.length} · Pending: {pendingPlayers.length}
-                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/65">
+                    <span>
+                      Phase:{' '}
+                      <strong className="uppercase text-white">
+                        {snapshot.config?.auction_phase?.replace('_', ' ') ?? 'not started'}
+                      </strong>
+                    </span>
+                    <span>Sold: {snapshot.purchases.length}</span>
+                    <span>Pending: {pendingPlayers.length}</span>
+                  </div>
                 </div>
               </div>
 
@@ -279,7 +323,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                   variant="secondary"
                   useGlass={false}
                   onClick={() => exportAuctionCsv(snapshot)}
-                  className="bg-white/10"
+                  className="bg-white/10 px-3 text-xs"
                 >
                   <Download className="h-4 w-4" />
                   <span>CSV</span>
@@ -289,13 +333,18 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                   variant="secondary"
                   useGlass={false}
                   onClick={() => exportAuctionPdf(snapshot)}
-                  className="bg-white/10"
+                  className="bg-white/10 px-3 text-xs"
                 >
                   <FileText className="h-4 w-4" />
                   <span>PDF</span>
                 </GlassButton>
                 <form action={logoutAction}>
-                  <GlassButton type="submit" variant="danger" useGlass={false} className="bg-rose-500/15">
+                  <GlassButton
+                    type="submit"
+                    variant="danger"
+                    useGlass={false}
+                    className="bg-rose-500/15 px-3 text-xs"
+                  >
                     <LogOut className="h-4 w-4" />
                     <span>Sign Out</span>
                   </GlassButton>
@@ -307,8 +356,8 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               <div
                 className={`mt-4 rounded-2xl border px-4 py-2.5 text-xs font-medium ${
                   statusBanner.ok
-                    ? 'border-emerald-300/45 bg-emerald-500/15 text-emerald-100'
-                    : 'border-rose-300/45 bg-rose-500/15 text-rose-100'
+                    ? 'border-emerald-300/40 bg-emerald-500/15 text-emerald-100'
+                    : 'border-rose-300/40 bg-rose-500/15 text-rose-100'
                 }`}
               >
                 {statusBanner.text}
@@ -324,17 +373,19 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
             { id: 'stage', label: 'Live Auction Controls' },
             { id: 'players', label: 'Players', count: snapshot.players.length },
             { id: 'teams', label: 'Teams', count: snapshot.teams.length },
-            { id: 'config', label: 'Rules & Config' },
+            { id: 'config', label: 'Rules & Reset' },
             { id: 'audit', label: 'Audit Log', count: snapshot.events.length },
           ]}
         />
 
         {/* TAB 1: LIVE STAGE CONTROLS */}
         {tab === 'stage' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15 p-4 sm:p-5">
+          <LiquidGlassArea className="rounded-3xl">
             <div className="grid gap-5 lg:grid-cols-12">
-              <GlassCard className="space-y-5 p-5 lg:col-span-7">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Primary Centerpiece: Current Player & Grouped Controls */}
+              <GlassCard className="space-y-6 p-4 sm:p-6 lg:col-span-8">
+                {/* Status Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
                   <div className="flex items-center gap-2">
                     <GlassBadge
                       tone={
@@ -346,7 +397,9 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                               ? 'sold'
                               : state?.status === 'unsold'
                                 ? 'unsold'
-                                : 'neutral'
+                                : state?.status === 'completed'
+                                  ? 'gold'
+                                  : 'neutral'
                       }
                     >
                       <span>Stage: {(state?.status ?? 'idle').toUpperCase()}</span>
@@ -356,154 +409,171 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                       status={state?.status ?? 'idle'}
                     />
                   </div>
-                  <span className="text-xs text-white/60">
-                    Increment: {formatCrore(state?.bid_increment ?? 0)}
+                  <span className="text-xs font-medium text-white/70">
+                    Min Increment: <strong className="text-white">{formatCrore(state?.bid_increment ?? 0)}</strong>
                   </span>
                 </div>
 
+                {/* Current Player Spotlight */}
                 {currentPlayer ? (
-                  <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <div className="text-xs text-sky-200">
-                          {currentPlayer.academic_year}
-                          {currentPlayer.category ? ` · Cat ${currentPlayer.category}` : ''} ·{' '}
-                          {currentPlayer.department}
+                  <div className="grid items-center gap-5 sm:grid-cols-12">
+                    <div className="flex items-center gap-4 sm:col-span-7">
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-white/[0.06] sm:h-24 sm:w-24">
+                        {currentPlayer.photo_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={currentPlayer.photo_url}
+                            alt={currentPlayer.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-white/80">
+                            {currentPlayer.name
+                              .split(/\s+/)
+                              .map((w) => w[0])
+                              .join('')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-200">
+                            {currentPlayer.academic_year}
+                          </span>
+                          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-white/80">
+                            {currentPlayer.department}
+                          </span>
+                          {currentPlayer.category ? (
+                            <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-amber-100">
+                              Cat {currentPlayer.category}
+                            </span>
+                          ) : null}
                         </div>
-                        <h2 className="mt-1 text-2xl font-bold text-white">
+                        <h2 className="mt-2 truncate text-2xl font-bold tracking-tight text-white sm:text-3xl">
                           {currentPlayer.name}
                         </h2>
-                        <div className="text-xs text-white/70">
-                          {currentPlayer.cricket_role} · Base {formatCrore(currentPlayer.base_price)}
-                        </div>
+                        {currentPlayer.alt_name ? (
+                          <p className="text-xs text-white/55">Alt: {currentPlayer.alt_name}</p>
+                        ) : null}
+                        <p className="mt-0.5 text-sm text-white/80">
+                          {currentPlayer.cricket_role} · Base{' '}
+                          <span className="font-semibold text-white">
+                            {formatCrore(currentPlayer.base_price)}
+                          </span>
+                        </p>
                       </div>
+                    </div>
 
-                      <div className="text-right">
-                        <div className="text-xs uppercase text-white/55">Current Highest Bid</div>
-                        <div className="text-2xl font-bold tabular-nums text-sky-200">
-                          {state?.highest_bid_team_id
-                            ? formatCrore(state.current_highest_bid)
-                            : 'No Bids'}
-                        </div>
-                        <div className="text-xs text-white/75">
-                          {leadingTeam ? `Leading: ${leadingTeam.name}` : 'Waiting for opening bid'}
-                        </div>
+                    {/* Prominent Current Bid + Highest Team */}
+                    <div className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-4 sm:col-span-5">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-200/80">
+                        {state?.status === 'sold' ? 'Sold Price' : 'Current Highest Bid'}
                       </div>
+                      <div className="mt-1 text-3xl font-bold tabular-nums text-white">
+                        {state?.highest_bid_team_id
+                          ? formatCrore(state.current_highest_bid)
+                          : 'No Bids Yet'}
+                      </div>
+                      {leadingTeam ? (
+                        <div className="mt-2.5 flex items-center gap-2 border-t border-white/15 pt-2.5">
+                          <TeamLogo team={leadingTeam} size="sm" />
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-semibold text-white">
+                              {leadingTeam.name}
+                            </div>
+                            <div className="text-[11px] text-emerald-200">
+                              {formatCrore(leadingTeam.remaining_purse)} left
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-2 text-xs text-white/65">
+                          Opening bid at {formatCrore(currentPlayer.base_price)}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-white/20 p-6 text-center text-sm text-white/60">
-                    No player currently selected on stage. Choose a player below to start.
+                  <div className="rounded-2xl border border-dashed border-white/20 px-4 py-8 text-center">
+                    <Gavel className="mx-auto mb-2 h-7 w-7 text-white/50" />
+                    <div className="text-sm font-semibold text-white">No Player Selected on Stage</div>
+                    <p className="mt-1 text-xs text-white/60">
+                      Choose a pending player below and click Stage Player to prepare the next lot.
+                    </p>
                   </div>
                 )}
 
-                {/* Primary Auctioneer Action Buttons */}
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  <GlassButton
-                    type="button"
-                    variant="success"
-                    useGlass={false}
-                    disabled={
-                      isPending ||
-                      !currentPlayer ||
-                      state?.status === 'open' ||
-                      state?.status === 'sold' ||
-                      state?.status === 'unsold'
-                    }
-                    onClick={() => runAdminAction('Open bidding', () => openBiddingAction())}
-                    className="bg-emerald-500/20"
-                  >
-                    <Play className="h-4 w-4" />
-                    <span>{state?.status === 'paused' ? 'Start / Resume' : 'Start Bidding'}</span>
-                  </GlassButton>
+                {/* Group 1: Bidding Flow + Final Settlement */}
+                <div className="grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                      1. Bidding Flow
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <GlassButton
+                        type="button"
+                        variant="success"
+                        useGlass={false}
+                        disabled={isPending || !canOpen}
+                        onClick={() => runAdminAction('Open bidding', () => openBiddingAction())}
+                        className="bg-emerald-500/20"
+                      >
+                        <Play className="h-4 w-4" />
+                        <span>{state?.status === 'paused' ? 'Start / Resume' : 'Start'}</span>
+                      </GlassButton>
 
-                  <GlassButton
-                    type="button"
-                    variant="secondary"
-                    useGlass={false}
-                    disabled={isPending || state?.status !== 'open'}
-                    onClick={() => runAdminAction('Pause bidding', () => pauseBiddingAction())}
-                    className="bg-amber-400/15"
-                  >
-                    <Pause className="h-4 w-4" />
-                    <span>Pause</span>
-                  </GlassButton>
+                      <GlassButton
+                        type="button"
+                        variant="secondary"
+                        useGlass={false}
+                        disabled={isPending || !canPause}
+                        onClick={() => runAdminAction('Pause bidding', () => pauseBiddingAction())}
+                        className="bg-amber-400/15"
+                      >
+                        <Pause className="h-4 w-4" />
+                        <span>Pause</span>
+                      </GlassButton>
+                    </div>
+                  </div>
 
-                  <GlassButton
-                    type="button"
-                    variant="primary"
-                    useGlass={false}
-                    disabled={
-                      isPending ||
-                      !currentPlayer ||
-                      !state?.highest_bid_team_id ||
-                      !['open', 'paused'].includes(state?.status ?? '')
-                    }
-                    onClick={() =>
-                      currentPlayer &&
-                      runAdminAction('Mark SOLD', () => markSoldAction(currentPlayer.id))
-                    }
-                    className="bg-sky-500/25"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Mark SOLD</span>
-                  </GlassButton>
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                      2. Final Settlement (Confirmed)
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <GlassButton
+                        type="button"
+                        variant="primary"
+                        useGlass={false}
+                        disabled={isPending || !canSold}
+                        onClick={() => setConfirmAction('sold')}
+                        className="bg-sky-500/25"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Mark SOLD</span>
+                      </GlassButton>
 
-                  <GlassButton
-                    type="button"
-                    variant="danger"
-                    useGlass={false}
-                    disabled={
-                      isPending ||
-                      !currentPlayer ||
-                      !['open', 'paused'].includes(state?.status ?? '')
-                    }
-                    onClick={() =>
-                      currentPlayer &&
-                      runAdminAction('Mark UNSOLD', () => markUnsoldAction(currentPlayer.id))
-                    }
-                    className="bg-rose-500/20"
-                  >
-                    <XCircle className="h-4 w-4" />
-                    <span>Mark UNSOLD</span>
-                  </GlassButton>
-
-                  <GlassButton
-                    type="button"
-                    variant="secondary"
-                    useGlass={false}
-                    disabled={
-                      isPending ||
-                      !currentPlayer ||
-                      !['open', 'paused'].includes(state?.status ?? '')
-                    }
-                    onClick={() =>
-                      currentPlayer &&
-                      runAdminAction('Skip player', () => skipPlayerAction(currentPlayer.id))
-                    }
-                    className="bg-white/10"
-                  >
-                    <SkipForward className="h-4 w-4" />
-                    <span>Skip Player</span>
-                  </GlassButton>
-
-                  <GlassButton
-                    type="button"
-                    variant="secondary"
-                    useGlass={false}
-                    disabled={isPending}
-                    onClick={() => setUndoOpen(true)}
-                    className="bg-white/10"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>Undo Last</span>
-                  </GlassButton>
+                      <GlassButton
+                        type="button"
+                        variant="danger"
+                        useGlass={false}
+                        disabled={isPending || !canSettle}
+                        onClick={() => setConfirmAction('unsold')}
+                        className="bg-rose-500/20"
+                      >
+                        <XCircle className="h-4 w-4" />
+                        <span>Mark UNSOLD</span>
+                      </GlassButton>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Select Next Player + Dynamic Increment */}
-                <div className="space-y-3 border-t border-white/15 pt-4">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-white/65">
-                    Select Next Player onto Stage
+                {/* Group 2: Next Player Selection & Bid Increment */}
+                <div className="space-y-3 border-t border-white/10 pt-4">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                    3. Stage Next Player & Increment
                   </div>
                   <div className="grid gap-2.5 sm:grid-cols-12">
                     <div className="sm:col-span-7">
@@ -559,110 +629,155 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                     </div>
                   </div>
 
+                  {/* Quick Increment Presets + Custom */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-xs text-white/65">Quick Increment (Cr):</span>
-                    <GlassInput
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      value={incrementCrInput}
-                      onChange={(e) => setIncrementCrInput(e.target.value)}
-                      className="w-28"
-                    />
+                    <span className="text-xs text-white/65">Min Increment:</span>
+                    {INCREMENT_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => {
+                          setIncrementCrInput(preset.cr);
+                          runAdminAction(`Set increment ${preset.label}`, () =>
+                            updateAuctionConfigAction({ bidIncrement: preset.rupees })
+                          );
+                        }}
+                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-semibold transition ${
+                          state?.bid_increment === preset.rupees
+                            ? 'border-sky-300/60 bg-sky-400/20 text-white'
+                            : 'border-white/15 bg-white/[0.05] text-white/75 hover:bg-white/10'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    <div className="flex items-center gap-1.5">
+                      <GlassInput
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={incrementCrInput}
+                        onChange={(e) => setIncrementCrInput(e.target.value)}
+                        className="min-h-[34px] w-20 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          runAdminAction('Update bid increment', () =>
+                            updateAuctionConfigAction({
+                              bidIncrement: croresToRupees(Number(incrementCrInput)),
+                            })
+                          )
+                        }
+                        className="min-h-[34px] rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"
+                      >
+                        Set Cr
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Group 3: Exception & Lifecycle Actions (Guarded) */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <GlassButton
+                      type="button"
+                      variant="secondary"
+                      useGlass={false}
+                      disabled={isPending || !canSettle}
+                      onClick={() => setConfirmAction('skip')}
+                      className="bg-white/[0.08] px-3 text-xs"
+                    >
+                      <SkipForward className="h-3.5 w-3.5" />
+                      <span>Skip Player</span>
+                    </GlassButton>
+
                     <GlassButton
                       type="button"
                       variant="secondary"
                       useGlass={false}
                       disabled={isPending}
-                      onClick={() =>
-                        runAdminAction('Update bid increment', () =>
-                          updateAuctionConfigAction({
-                            bidIncrement: croresToRupees(Number(incrementCrInput)),
-                          })
-                        )
-                      }
-                      className="bg-white/10"
+                      onClick={() => setUndoOpen(true)}
+                      className="bg-white/[0.08] px-3 text-xs"
                     >
-                      Apply Increment
-                    </GlassButton>
-
-                    <GlassButton
-                      type="button"
-                      variant="danger"
-                      useGlass={false}
-                      disabled={isPending || state?.status === 'open' || state?.status === 'completed'}
-                      onClick={() => runAdminAction('Complete auction', () => completeAuctionAction())}
-                      className="ml-auto bg-rose-500/15"
-                    >
-                      Complete Auction
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Undo Last</span>
                     </GlassButton>
                   </div>
+
+                  <GlassButton
+                    type="button"
+                    variant="danger"
+                    useGlass={false}
+                    disabled={isPending || state?.status === 'open' || state?.status === 'completed'}
+                    onClick={() => setConfirmAction('complete')}
+                    className="bg-rose-500/15 px-3 text-xs"
+                  >
+                    Complete Auction
+                  </GlassButton>
                 </div>
               </GlassCard>
 
-              {/* Right Column: Current Player Bids & Return Unsold */}
-              <GlassCard className="space-y-4 p-5 lg:col-span-5">
+              {/* Right Column: Current Player Bids & Unsold Pool */}
+              <GlassCard className="flex flex-col gap-5 p-4 sm:p-6 lg:col-span-4">
                 <div>
                   <h3 className="text-sm font-semibold text-white">
                     Bids on Current Player ({currentPlayerBids.length})
                   </h3>
-                  <div className="mt-2.5 max-h-56 space-y-2 overflow-y-auto pr-1 text-xs">
+                  <div className="mt-2.5 max-h-56 divide-y divide-white/10 overflow-y-auto text-xs">
                     {currentPlayerBids.length > 0 ? (
-                      currentPlayerBids.map((b) => {
+                      currentPlayerBids.map((b, idx) => {
                         const tm = snapshot.teams.find((t) => t.id === b.team_id);
                         return (
                           <div
                             key={b.id}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
+                            className={`flex items-center justify-between py-2 ${
+                              idx === 0 ? 'font-semibold text-sky-200' : 'text-white/80'
+                            }`}
                           >
-                            <span className="font-semibold text-white">{tm?.name ?? 'Team'}</span>
-                            <span className="font-bold tabular-nums text-sky-200">
-                              {formatCrore(b.amount)}
-                            </span>
+                            <span className="truncate">{tm?.name ?? 'Team'}</span>
+                            <span className="shrink-0 tabular-nums">{formatCrore(b.amount)}</span>
                           </div>
                         );
                       })
                     ) : (
-                      <p className="text-white/55">No bids recorded for the active player.</p>
+                      <p className="py-4 text-white/55">No bids recorded for the active player.</p>
                     )}
                   </div>
                 </div>
 
-                <div className="border-t border-white/15 pt-4">
+                <div className="border-t border-white/10 pt-4">
                   <h3 className="text-sm font-semibold text-white">
                     Unsold / Skipped Pool ({unsoldOrSkippedPlayers.length})
                   </h3>
-                  <div className="mt-2.5 max-h-56 space-y-2 overflow-y-auto pr-1 text-xs">
+                  <div className="mt-2.5 max-h-60 divide-y divide-white/10 overflow-y-auto text-xs">
                     {unsoldOrSkippedPlayers.length > 0 ? (
                       unsoldOrSkippedPlayers.map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                        >
-                          <div className="truncate">
+                        <div key={p.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <div className="min-w-0">
                             <div className="truncate font-medium text-white">{p.name}</div>
                             <div className="text-[11px] text-white/55">
                               {p.academic_year} · {p.auction_status.toUpperCase()}
                             </div>
                           </div>
-                          <GlassButton
+                          <button
                             type="button"
-                            variant="secondary"
-                            useGlass={false}
                             disabled={isPending}
                             onClick={() =>
                               runAdminAction('Return player to queue', () =>
                                 requeuePlayerAction(p.id)
                               )
                             }
-                            className="bg-white/10 px-2.5 py-1 text-[11px]"
+                            className="min-h-[32px] shrink-0 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
                           >
-                            Return to Queue
-                          </GlassButton>
+                            Return
+                          </button>
                         </div>
                       ))
                     ) : (
-                      <p className="text-white/55">No unsold or skipped players.</p>
+                      <p className="py-4 text-white/55">No unsold or skipped players.</p>
                     )}
                   </div>
                 </div>
@@ -673,7 +788,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
 
         {/* TAB 2: PLAYER MANAGEMENT */}
         {tab === 'players' ? (
-          <LiquidGlassArea className="rounded-3xl border border-white/15 sm:rounded-[2rem]">
+          <LiquidGlassArea className="rounded-3xl">
             <GlassCard className="p-4 sm:p-6">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
@@ -870,7 +985,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
 
         {/* TAB 3: TEAM MANAGEMENT */}
         {tab === 'teams' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15 p-4 sm:p-5">
+          <LiquidGlassArea className="rounded-3xl">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {snapshot.teams.map((team) => {
                 const squad = snapshot.purchases.filter((p) => p.team_id === team.id);
@@ -878,11 +993,13 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                 return (
                   <GlassCard key={team.id} className="p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <TeamLogo team={team} size="md" />
-                        <div>
-                          <h3 className="font-bold text-white">{team.name}</h3>
-                          <p className="text-xs text-white/65">Captain: {team.captain_name}</p>
+                        <div className="min-w-0">
+                          <h3 className="truncate font-bold text-white">{team.name}</h3>
+                          <p className="truncate text-xs text-white/65">
+                            Captain: {team.captain_name}
+                          </p>
                         </div>
                       </div>
                       {snapshot.config?.auction_phase === 'not_started' ? (
@@ -901,12 +1018,12 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                         </button>
                       ) : null}
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
+                      <div>
                         <div className="text-white/55">Spent</div>
                         <div className="font-bold text-amber-200">{formatCrore(spent)}</div>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                      <div>
                         <div className="text-white/55">Remaining</div>
                         <div className="font-bold text-emerald-200">
                           {formatCrore(team.remaining_purse)}
@@ -929,117 +1046,151 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
           </LiquidGlassArea>
         ) : null}
 
-        {/* TAB 4: AUCTION CONFIGURATION */}
+        {/* TAB 4: AUCTION CONFIGURATION & SAFE PRE-EVENT RESET */}
         {tab === 'config' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-            <GlassCard className="max-w-2xl p-6">
-              <div className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
-                <Settings className="h-4 w-4 text-sky-300" />
-                <span>Auction Rules Configuration</span>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs text-white/70">
-                    Default Base Price (Crore)
-                  </label>
-                  <GlassInput
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    value={cfgBaseCr}
-                    onChange={(e) => setCfgBaseCr(e.target.value)}
-                  />
+          <LiquidGlassArea className="rounded-3xl">
+            <div className="grid gap-5 lg:grid-cols-12">
+              <GlassCard className="p-5 sm:p-6 lg:col-span-7">
+                <div className="mb-4 flex items-center gap-2 text-base font-semibold text-white">
+                  <Settings className="h-4 w-4 text-sky-300" />
+                  <span>Auction Rules Configuration</span>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-white/70">
-                    Default Bid Increment (Crore)
-                  </label>
-                  <GlassInput
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    value={cfgIncCr}
-                    onChange={(e) => setCfgIncCr(e.target.value)}
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs text-white/70">
+                      Default Base Price (Crore)
+                    </label>
+                    <GlassInput
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={cfgBaseCr}
+                      onChange={(e) => setCfgBaseCr(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-white/70">
+                      Default Bid Increment (Crore)
+                    </label>
+                    <GlassInput
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={cfgIncCr}
+                      onChange={(e) => setCfgIncCr(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-white/70">
+                      Timer Duration (Seconds)
+                    </label>
+                    <GlassInput
+                      type="number"
+                      min="5"
+                      max="300"
+                      value={cfgTimer}
+                      onChange={(e) => setCfgTimer(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs text-white/70">
+                      Max Squad Size (blank = unlimited)
+                    </label>
+                    <GlassInput
+                      type="number"
+                      min="1"
+                      value={cfgMaxSquad}
+                      onChange={(e) => setCfgMaxSquad(e.target.value)}
+                      placeholder="Unlimited"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs text-white/70">
-                    Timer Duration (Seconds)
-                  </label>
-                  <GlassInput
-                    type="number"
-                    min="5"
-                    max="300"
-                    value={cfgTimer}
-                    onChange={(e) => setCfgTimer(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs text-white/70">
-                    Max Squad Size (blank = unlimited)
-                  </label>
-                  <GlassInput
-                    type="number"
-                    min="1"
-                    value={cfgMaxSquad}
-                    onChange={(e) => setCfgMaxSquad(e.target.value)}
-                    placeholder="Unlimited"
-                  />
-                </div>
-              </div>
 
-              <label className="mt-4 flex items-center gap-2.5 text-sm text-white/85">
-                <input
-                  type="checkbox"
-                  checked={cfgAllowReauction}
-                  onChange={(e) => setCfgAllowReauction(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/25 bg-white/10"
-                />
-                <span>Allow unsold players to be returned to the auction queue</span>
-              </label>
+                <label className="mt-4 flex items-center gap-2.5 text-sm text-white/85">
+                  <input
+                    type="checkbox"
+                    checked={cfgAllowReauction}
+                    onChange={(e) => setCfgAllowReauction(e.target.checked)}
+                    className="h-4 w-4 rounded border-white/25 bg-white/10"
+                  />
+                  <span>Allow unsold players to be returned to the auction queue</span>
+                </label>
 
-              <div className="mt-5">
+                <div className="mt-5">
+                  <GlassButton
+                    type="button"
+                    variant="primary"
+                    useGlass={false}
+                    disabled={isPending}
+                    onClick={() =>
+                      runAdminAction('Save configuration', () =>
+                        updateAuctionConfigAction({
+                          defaultBasePrice: croresToRupees(Number(cfgBaseCr)),
+                          bidIncrement: croresToRupees(Number(cfgIncCr)),
+                          timerDurationSeconds: Number(cfgTimer),
+                          maxSquadSize: cfgMaxSquad.trim() ? Number(cfgMaxSquad) : null,
+                          clearMaxSquadSize: !cfgMaxSquad.trim(),
+                          allowUnsoldReauction: cfgAllowReauction,
+                        })
+                      )
+                    }
+                    className="bg-sky-400/20"
+                  >
+                    Save Rules
+                  </GlassButton>
+                </div>
+              </GlassCard>
+
+              <GlassCard className="flex flex-col justify-between gap-4 border-rose-400/30 p-5 sm:p-6 lg:col-span-5">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-base font-semibold text-rose-200">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>Pre-Event Test Data Reset</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-white/70">
+                    Use this only before the live auction begins to clear pre-event test logs, return phase to{' '}
+                    <code className="text-white">not_started</code>, and reset stage version to 0.
+                  </p>
+                  <p className="text-xs text-white/60">
+                    Protected automatically: the database refuses reset if any active player purchase exists.
+                  </p>
+                </div>
+
                 <GlassButton
                   type="button"
-                  variant="primary"
+                  variant="danger"
                   useGlass={false}
-                  disabled={isPending}
-                  onClick={() =>
-                    runAdminAction('Save configuration', () =>
-                      updateAuctionConfigAction({
-                        defaultBasePrice: croresToRupees(Number(cfgBaseCr)),
-                        bidIncrement: croresToRupees(Number(cfgIncCr)),
-                        timerDurationSeconds: Number(cfgTimer),
-                        maxSquadSize: cfgMaxSquad.trim() ? Number(cfgMaxSquad) : null,
-                        clearMaxSquadSize: !cfgMaxSquad.trim(),
-                        allowUnsoldReauction: cfgAllowReauction,
-                      })
-                    )
-                  }
-                  className="bg-sky-400/20"
+                  disabled={isPending || snapshot.purchases.length > 0 || state?.status === 'open'}
+                  onClick={() => setResetOpen(true)}
+                  className="bg-rose-500/20"
                 >
-                  Save Rules
+                  <RotateCcw className="h-4 w-4" />
+                  <span>
+                    {snapshot.purchases.length > 0
+                      ? `Blocked (${snapshot.purchases.length} Active Purchases)`
+                      : 'Reset Pre-Event Test State'}
+                  </span>
                 </GlassButton>
-              </div>
-            </GlassCard>
+              </GlassCard>
+            </div>
           </LiquidGlassArea>
         ) : null}
 
         {/* TAB 5: AUDIT LOG */}
         {tab === 'audit' ? (
-          <LiquidGlassArea className="rounded-[2rem] border border-white/15">
-            <GlassCard className="p-5">
+          <LiquidGlassArea className="rounded-3xl">
+            <GlassCard className="p-4 sm:p-6">
               <h2 className="mb-3 text-base font-semibold text-white">
                 Immutable Auction Audit Log
               </h2>
-              <div className="max-h-[520px] space-y-2 overflow-y-auto text-xs">
+              <div className="max-h-[520px] divide-y divide-white/10 overflow-y-auto text-xs">
                 {snapshot.events.map((ev) => {
                   const pl = snapshot.players.find((p) => p.id === ev.player_id);
                   const tm = snapshot.teams.find((t) => t.id === ev.team_id);
                   return (
                     <div
                       key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                     >
                       <div>
                         <span className="font-semibold text-sky-200">{ev.event_type}</span>
@@ -1060,6 +1211,91 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
           </LiquidGlassArea>
         ) : null}
       </main>
+
+      {/* SETTLEMENT & LIFECYCLE CONFIRMATION MODAL */}
+      <GlassModal
+        open={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        title={
+          confirmAction === 'sold'
+            ? 'Confirm Player Sale'
+            : confirmAction === 'unsold'
+              ? 'Confirm Mark Unsold'
+              : confirmAction === 'skip'
+                ? 'Confirm Skip Player'
+                : 'Complete Entire Auction'
+        }
+        subtitle={
+          confirmAction === 'sold'
+            ? 'This permanently records the purchase and deducts the team purse.'
+            : confirmAction === 'unsold'
+              ? 'No purse deduction occurs; bid history is preserved.'
+              : confirmAction === 'skip'
+                ? 'Removes player from stage and marks them skipped.'
+                : 'Closes bidding and finalizes the TSL Season 3 results.'
+        }
+      >
+        <div className="space-y-4 text-sm text-white/85">
+          {confirmAction === 'sold' && currentPlayer && leadingTeam ? (
+            <div className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-4">
+              <div>
+                Player: <strong className="text-white">{currentPlayer.name}</strong>
+              </div>
+              <div>
+                Winning Team: <strong className="text-white">{leadingTeam.name}</strong>
+              </div>
+              <div>
+                Final Price:{' '}
+                <strong className="text-sky-200">{formatCrore(state?.current_highest_bid)}</strong>
+              </div>
+            </div>
+          ) : currentPlayer && (confirmAction === 'unsold' || confirmAction === 'skip') ? (
+            <p>
+              Are you sure you want to mark <strong className="text-white">{currentPlayer.name}</strong> as{' '}
+              <strong>{confirmAction.toUpperCase()}</strong>?
+            </p>
+          ) : (
+            <p>
+              Are you sure you want to mark the entire TSL Season 3 auction as{' '}
+              <strong className="text-white">COMPLETED</strong>?
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <GlassButton
+              type="button"
+              variant="secondary"
+              useGlass={false}
+              onClick={() => setConfirmAction(null)}
+              className="bg-white/10"
+            >
+              Cancel
+            </GlassButton>
+            <GlassButton
+              type="button"
+              variant={confirmAction === 'sold' ? 'primary' : 'danger'}
+              useGlass={false}
+              disabled={isPending}
+              onClick={() => {
+                const action = confirmAction;
+                setConfirmAction(null);
+                if (action === 'sold' && currentPlayer) {
+                  runAdminAction('Mark SOLD', () => markSoldAction(currentPlayer.id));
+                } else if (action === 'unsold' && currentPlayer) {
+                  runAdminAction('Mark UNSOLD', () => markUnsoldAction(currentPlayer.id));
+                } else if (action === 'skip' && currentPlayer) {
+                  runAdminAction('Skip player', () => skipPlayerAction(currentPlayer.id));
+                } else if (action === 'complete') {
+                  runAdminAction('Complete auction', () => completeAuctionAction());
+                }
+              }}
+              className={confirmAction === 'sold' ? 'bg-sky-500/30' : 'bg-rose-500/25'}
+            >
+              Confirm
+            </GlassButton>
+          </div>
+        </div>
+      </GlassModal>
 
       {/* UNDO MODAL */}
       <GlassModal
@@ -1107,6 +1343,69 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               className="bg-rose-500/25"
             >
               Confirm Audited Undo
+            </GlassButton>
+          </div>
+        </div>
+      </GlassModal>
+
+      {/* PRE-EVENT TEST RESET MODAL */}
+      <GlassModal
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Reset Pre-Event Test Data"
+        subtitle="Clears test bids/events and resets phase to not_started. Refuses if live purchases exist."
+      >
+        <div className="space-y-4 text-xs">
+          <div>
+            <label className="mb-1.5 block font-medium text-white/80">
+              Type <code className="text-rose-200">RESET TSL3</code> to confirm
+            </label>
+            <GlassInput
+              value={resetConfirmText}
+              onChange={(e) => setResetConfirmText(e.target.value)}
+              placeholder="RESET TSL3"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-white/80">
+            <input
+              type="checkbox"
+              checked={resetBasePrices}
+              onChange={(e) => setResetBasePrices(e.target.checked)}
+              className="h-4 w-4 rounded border-white/25 bg-white/10"
+            />
+            <span>Also reset modified player base prices back to default ({cfgBaseCr} Cr)</span>
+          </label>
+          <div className="flex justify-end gap-2">
+            <GlassButton
+              type="button"
+              variant="secondary"
+              useGlass={false}
+              onClick={() => setResetOpen(false)}
+              className="bg-white/10"
+            >
+              Cancel
+            </GlassButton>
+            <GlassButton
+              type="button"
+              variant="danger"
+              useGlass={false}
+              disabled={isPending || resetConfirmText.trim() !== 'RESET TSL3'}
+              onClick={() =>
+                runAdminAction('Pre-event test reset', async () => {
+                  const res = await resetTestAuctionAction({
+                    confirmation: resetConfirmText,
+                    resetBasePrices,
+                  });
+                  if (res.ok) {
+                    setResetOpen(false);
+                    setResetConfirmText('');
+                  }
+                  return res;
+                })
+              }
+              className="bg-rose-500/25"
+            >
+              Reset Test Data
             </GlassButton>
           </div>
         </div>
@@ -1175,7 +1474,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
             </div>
             <div>
               <label className="mb-1 block text-white/75">Upload Photo</label>
-              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-white hover:bg-white/15">
+              <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 text-white hover:bg-white/15">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{uploadingPhoto ? 'Uploading…' : 'Choose File'}</span>
                 <input

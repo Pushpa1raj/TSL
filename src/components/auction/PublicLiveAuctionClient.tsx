@@ -119,28 +119,30 @@ export function PublicLiveAuctionClient({
     <div className="min-h-screen pb-16">
       <GlassNav role={role} teamName={myTeamName} muted={muted} onToggleMute={onToggleMute} />
 
-      <main className="mx-auto mt-5 flex w-full max-w-7xl flex-col gap-6 px-3 sm:px-6">
-        {/* Toast Announcement Banner */}
+      <main className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-6 px-3 sm:mt-5 sm:px-6">
+        {/* Live Toast Banner */}
         {notice ? (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white backdrop-blur-md">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="h-4 w-4 text-sky-300" />
-              <span className="font-semibold">{notice.title}:</span>
-              <span className="text-white/85">{notice.message}</span>
+              <Sparkles className="h-4 w-4 shrink-0 text-sky-300" />
+              <div>
+                <span className="font-semibold">{notice.title}: </span>
+                <span className="text-white/85">{notice.message}</span>
+              </div>
             </div>
             <button
               type="button"
               onClick={clearNotice}
-              className="text-xs font-medium text-white/60 hover:text-white"
+              className="shrink-0 text-xs font-medium text-white/60 hover:text-white"
             >
               Dismiss
             </button>
           </div>
         ) : null}
 
-        {/* Zone 1: Hero Live Auction Stage (2 glass shapes <= 12) */}
+        {/* Zone 1: Projector-Ready Hero Live Auction Stage */}
         <LiquidGlassArea
-          className="rounded-[2rem] border border-white/15 shadow-[0_24px_70px_rgba(0,0,0,0.5)]"
+          className="rounded-3xl"
           options={{
             rimWidth: 40,
             bend: 1.45,
@@ -149,18 +151,21 @@ export function PublicLiveAuctionClient({
             highlight: 0.92,
           }}
         >
-          <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-12">
+          <div className="grid gap-5 lg:grid-cols-12">
             {/* Current Player Spotlight */}
-            <GlassCard className="p-6 lg:col-span-8">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <GlassCard className="p-5 sm:p-7 lg:col-span-8">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <GlassBadge tone={statusTone}>
                     <span className="h-2 w-2 rounded-full bg-current" />
                     <span>{statusLabel}</span>
                   </GlassBadge>
-                  <AuctionTimer timerEndsAt={state?.timer_ends_at ?? null} status={state?.status ?? 'idle'} />
+                  <AuctionTimer
+                    timerEndsAt={state?.timer_ends_at ?? null}
+                    status={state?.status ?? 'idle'}
+                  />
                 </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-white/70">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-white/70">
                   {connectionStatus === 'connected' ? (
                     <>
                       <Wifi className="h-3.5 w-3.5 text-emerald-300" />
@@ -178,7 +183,7 @@ export function PublicLiveAuctionClient({
               {currentPlayer ? (
                 <div className="grid items-center gap-5 sm:grid-cols-12 sm:gap-6">
                   <div className="sm:col-span-4">
-                    <div className="relative mx-auto aspect-[4/5] w-full max-w-[230px] overflow-hidden rounded-3xl border border-white/20 bg-white/5 sm:max-w-none">
+                    <div className="relative mx-auto aspect-[4/5] w-full max-w-[220px] overflow-hidden rounded-3xl border border-white/20 bg-white/[0.04] sm:max-w-none">
                       {currentPlayer.photo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -187,8 +192,8 @@ export function PublicLiveAuctionClient({
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-sky-500/20 via-slate-900/60 to-indigo-500/20 text-white/70">
-                          <span className="text-4xl font-bold tracking-tight text-white">
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-white/75">
+                          <span className="text-4xl font-bold tracking-tight text-white lg:text-5xl">
                             {currentPlayer.name
                               .split(/\s+/)
                               .map((w) => w[0])
@@ -204,79 +209,95 @@ export function PublicLiveAuctionClient({
                     </div>
                   </div>
 
-                  <div className="space-y-4 sm:col-span-8">
+                  <div className="min-w-0 space-y-4 sm:col-span-8">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-sky-200">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-sky-200">
                           {currentPlayer.academic_year}
                         </span>
-                        <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-xs font-medium text-white/80">
+                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-white/80">
                           {currentPlayer.department}
                         </span>
                         {currentPlayer.category ? (
-                          <span className="rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-100">
+                          <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-amber-100">
                             Category {currentPlayer.category}
                           </span>
                         ) : null}
                       </div>
 
-                      <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                      <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
                         {currentPlayer.name}
                       </h1>
                       {currentPlayer.alt_name ? (
-                        <p className="mt-0.5 text-sm text-white/60">
+                        <p className="mt-1 text-sm text-white/60">
                           Also listed as: {currentPlayer.alt_name}
                         </p>
                       ) : null}
-                      <p className="mt-1 text-base font-medium text-sky-200">
+                      <p className="mt-1 text-base font-medium text-sky-200 sm:text-lg">
                         {currentPlayer.cricket_role}
                       </p>
                     </div>
 
+                    {/* Settlement Announcement Ribbon when SOLD or UNSOLD */}
+                    {state?.status === 'sold' && leadingTeam ? (
+                      <div className="flex items-center gap-3 rounded-2xl border border-emerald-300/40 bg-emerald-400/15 px-4 py-3 text-sm font-semibold text-emerald-100">
+                        <CheckCircle2 className="h-5 w-5 shrink-0" />
+                        <span>
+                          SOLD TO {leadingTeam.name.toUpperCase()} FOR{' '}
+                          {formatCrore(state.current_highest_bid)}
+                        </span>
+                      </div>
+                    ) : state?.status === 'unsold' ? (
+                      <div className="flex items-center gap-3 rounded-2xl border border-rose-300/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-100">
+                        <XCircle className="h-5 w-5 shrink-0" />
+                        <span>PLAYER MARKED UNSOLD — NO PURSE DEDUCTION</span>
+                      </div>
+                    ) : null}
+
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-4">
+                      <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4">
                         <div className="text-xs font-medium uppercase tracking-wider text-white/55">
                           Base Price
                         </div>
-                        <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+                        <div className="mt-1 text-2xl font-bold tabular-nums text-white lg:text-3xl">
                           {formatCrore(currentPlayer.base_price)}
                         </div>
                         <div className="mt-1 text-xs text-white/55">
-                          Increment: {formatCrore(state?.bid_increment ?? 0)}
+                          Min step: {formatCrore(state?.bid_increment ?? 0)}
                         </div>
                       </div>
 
-                      <div className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-4">
-                        <div className="text-xs font-medium uppercase tracking-wider text-sky-200/80">
+                      <div className="rounded-2xl border border-sky-300/35 bg-sky-400/10 p-4">
+                        <div className="text-xs font-medium uppercase tracking-wider text-sky-200/85">
                           {state?.status === 'sold' ? 'Final Sold Price' : 'Current Highest Bid'}
                         </div>
-                        <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+                        <div className="mt-1 text-3xl font-bold tabular-nums text-white lg:text-4xl">
                           {state?.highest_bid_team_id
                             ? formatCrore(state.current_highest_bid)
                             : 'No Bids Yet'}
                         </div>
-                        <div className="mt-1 text-xs text-sky-100/80">
+                        <div className="mt-1 text-xs text-sky-100/85">
                           {state?.status === 'open'
                             ? `Next valid bid: ${formatCrore(nextBid)}`
-                            : `Phase: ${snapshot.config?.auction_phase ?? 'not_started'}`}
+                            : `Phase: ${snapshot.config?.auction_phase?.replace('_', ' ') ?? 'not started'}`}
                         </div>
                       </div>
                     </div>
 
                     {leadingTeam ? (
-                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/20 bg-white/[0.06] px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           <TeamLogo team={leadingTeam} size="md" />
-                          <div>
+                          <div className="min-w-0">
                             <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
-                              {state?.status === 'sold' ? 'Winning Franchise' : 'Leading Team'}
+                              {state?.status === 'sold' ? 'Winning Team' : 'Highest Bidding Team'}
                             </div>
-                            <div className="text-base font-bold text-white">
+                            <div className="truncate text-lg font-bold text-white">
                               {leadingTeam.name}
                             </div>
                           </div>
                         </div>
-                        <div className="text-right text-xs text-white/70">
+                        <div className="shrink-0 text-right text-xs text-white/75">
                           <div>Captain: {leadingTeam.captain_name}</div>
                           <div className="font-semibold text-emerald-200">
                             {formatCrore(leadingTeam.remaining_purse)} left
@@ -289,7 +310,7 @@ export function PublicLiveAuctionClient({
               ) : (
                 <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
                   <Gavel className="mb-3 h-10 w-10 text-sky-300/80" />
-                  <h1 className="text-2xl font-bold text-white">
+                  <h1 className="text-2xl font-bold text-white lg:text-3xl">
                     {state?.status === 'completed'
                       ? 'TSL Season 3 Auction Complete'
                       : 'Auction Stage Ready'}
@@ -297,7 +318,7 @@ export function PublicLiveAuctionClient({
                   <p className="mt-2 max-w-md text-sm text-white/65">
                     {state?.status === 'completed'
                       ? 'All final squads and financial summaries are published on the Results page.'
-                      : 'Waiting for the administrator to bring the next player onto the auction block.'}
+                      : 'Waiting for the auctioneer to bring the next player onto the live stage.'}
                   </p>
                 </div>
               )}
@@ -306,17 +327,17 @@ export function PublicLiveAuctionClient({
             {/* Live Bid Feed & Tournament Summary */}
             <GlassCard className="flex flex-col justify-between gap-4 p-5 lg:col-span-4">
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div className="flex items-center gap-2 text-sm font-semibold text-white">
                     <Activity className="h-4 w-4 text-sky-300" />
                     <span>Live Bid Activity</span>
                   </div>
-                  <span className="text-xs text-white/55">
+                  <span className="text-xs text-white/60">
                     {snapshot.purchases.length} Sold
                   </span>
                 </div>
 
-                <div className="mt-3 space-y-2">
+                <div className="mt-3 divide-y divide-white/10">
                   {currentPlayerBids.length > 0 ? (
                     currentPlayerBids.map((bid, idx) => {
                       const t = snapshot.teams.find((x) => x.id === bid.team_id);
@@ -324,50 +345,46 @@ export function PublicLiveAuctionClient({
                       return (
                         <div
                           key={bid.id}
-                          className={`flex items-center justify-between rounded-2xl border px-3 py-2 text-xs ${
-                            idx === 0
-                              ? 'border-sky-300/40 bg-sky-400/15 text-white'
-                              : 'border-white/10 bg-white/[0.04] text-white/80'
+                          className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
+                            idx === 0 ? 'font-semibold text-white' : 'text-white/80'
                           }`}
                         >
-                          <div className="flex items-center gap-2 truncate">
+                          <div className="flex min-w-0 items-center gap-2.5">
                             {t ? <TeamLogo team={t} size="sm" /> : null}
-                            <div className="truncate">
-                              <div className="truncate font-semibold">{t?.name ?? 'Team'}</div>
+                            <div className="min-w-0">
+                              <div className="truncate">{t?.name ?? 'Team'}</div>
                               <div className="truncate text-[11px] text-white/55">
                                 {pl?.name ?? ''}
                               </div>
                             </div>
                           </div>
-                          <div className="font-bold tabular-nums text-white">
+                          <div className="shrink-0 font-bold tabular-nums text-sky-200">
                             {formatCrore(bid.amount)}
                           </div>
                         </div>
                       );
                     })
                   ) : (
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center text-xs text-white/55">
+                    <div className="py-8 text-center text-xs text-white/55">
                       Accepted bids will appear here in real time.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-3.5 text-xs">
+              <div className="space-y-1.5 border-t border-white/10 pt-3.5 text-xs">
                 <div className="flex items-center justify-between text-white/65">
-                  <span>Combined Auction Purse</span>
+                  <span>Combined Purse</span>
                   <span className="font-semibold text-white">
                     {formatCrore(TOTAL_AUCTION_BUDGET)}
                   </span>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-white/65">
+                <div className="flex items-center justify-between text-white/65">
                   <span>Total Spent</span>
-                  <span className="font-semibold text-sky-200">
-                    {formatCrore(totalSpent)}
-                  </span>
+                  <span className="font-semibold text-amber-200">{formatCrore(totalSpent)}</span>
                 </div>
-                <div className="mt-1.5 flex items-center justify-between text-white/65">
-                  <span>Remaining League Purse</span>
+                <div className="flex items-center justify-between text-white/65">
+                  <span>Remaining Purse</span>
                   <span className="font-semibold text-emerald-200">
                     {formatCrore(totalRemaining)}
                   </span>
@@ -377,7 +394,7 @@ export function PublicLiveAuctionClient({
           </div>
         </LiquidGlassArea>
 
-        {/* Zone 2: All 6 Teams Simultaneous Overview (6 glass shapes <= 12) */}
+        {/* Zone 2: All 6 Teams Simultaneous Overview */}
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div>
@@ -397,7 +414,7 @@ export function PublicLiveAuctionClient({
           </div>
 
           <LiquidGlassArea
-            className="rounded-[2rem] border border-white/15 p-4 sm:p-5"
+            className="rounded-3xl"
             options={{
               rimWidth: 34,
               bend: 1.35,
@@ -423,34 +440,36 @@ export function PublicLiveAuctionClient({
                     className={`p-5 ${isLeading ? 'border-sky-300/60 ring-1 ring-sky-300/35' : ''}`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <TeamLogo team={team} size="md" />
-                        <div>
-                          <h3 className="font-semibold text-white">{team.name}</h3>
-                          <p className="text-xs text-white/65">Captain: {team.captain_name}</p>
+                        <div className="min-w-0">
+                          <h3 className="truncate font-semibold text-white">{team.name}</h3>
+                          <p className="truncate text-xs text-white/65">
+                            Captain: {team.captain_name}
+                          </p>
                         </div>
                       </div>
-                      <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                      <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
                         {squadCount} {squadCount === 1 ? 'Player' : 'Players'}
                       </span>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
+                      <div>
                         <div className="text-[10px] uppercase text-white/50">Start</div>
                         <div className="mt-0.5 font-semibold tabular-nums text-white/85">
                           {formatCrore(team.starting_purse, true)}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+                      <div>
                         <div className="text-[10px] uppercase text-white/50">Spent</div>
                         <div className="mt-0.5 font-semibold tabular-nums text-amber-200">
                           {formatCrore(spent)}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-emerald-300/20 bg-emerald-400/10 p-2.5">
+                      <div>
                         <div className="text-[10px] uppercase text-emerald-100/70">Remaining</div>
-                        <div className="mt-0.5 font-bold tabular-nums text-emerald-100">
+                        <div className="mt-0.5 font-bold tabular-nums text-emerald-200">
                           {formatCrore(team.remaining_purse)}
                         </div>
                       </div>
@@ -469,9 +488,9 @@ export function PublicLiveAuctionClient({
           </LiquidGlassArea>
         </section>
 
-        {/* Zone 3: Announcements & Upcoming Queue (3 glass shapes <= 12) */}
+        {/* Zone 3: Announcements, Recent Purchases & Upcoming Queue */}
         <LiquidGlassArea
-          className="rounded-[2rem] border border-white/15 p-4 sm:p-5"
+          className="rounded-3xl"
           options={{
             rimWidth: 34,
             bend: 1.35,
@@ -482,22 +501,19 @@ export function PublicLiveAuctionClient({
         >
           <div className="grid gap-4 lg:grid-cols-3">
             <GlassCard className="p-5">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2.5 text-sm font-semibold text-white">
                 <CheckCircle2 className="h-4 w-4 text-emerald-300" />
                 <span>Sold & Unsold Feed</span>
               </div>
-              <div className="space-y-2 text-xs">
+              <div className="divide-y divide-white/10 text-xs">
                 {recentAnnouncements.length > 0 ? (
                   recentAnnouncements.map((ev) => {
                     const pl = snapshot.players.find((p) => p.id === ev.player_id);
                     const tm = snapshot.teams.find((t) => t.id === ev.team_id);
                     const price = typeof ev.details?.final_price === 'number' ? ev.details.final_price : null;
                     return (
-                      <div
-                        key={ev.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                      >
-                        <div className="flex items-center gap-2 truncate">
+                      <div key={ev.id} className="flex items-center justify-between gap-2 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                           {ev.event_type === 'PLAYER_SOLD' ? (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
                           ) : (
@@ -518,27 +534,24 @@ export function PublicLiveAuctionClient({
                     );
                   })
                 ) : (
-                  <p className="text-white/55">No player settlements recorded yet.</p>
+                  <p className="py-4 text-white/55">No player settlements recorded yet.</p>
                 )}
               </div>
             </GlassCard>
 
             <GlassCard className="p-5">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2.5 text-sm font-semibold text-white">
                 <UserCheck className="h-4 w-4 text-sky-300" />
                 <span>Recently Purchased</span>
               </div>
-              <div className="space-y-2 text-xs">
+              <div className="divide-y divide-white/10 text-xs">
                 {snapshot.purchases.slice(0, 6).length > 0 ? (
                   snapshot.purchases.slice(0, 6).map((purchase) => {
                     const pl = snapshot.players.find((p) => p.id === purchase.player_id);
                     const tm = snapshot.teams.find((t) => t.id === purchase.team_id);
                     return (
-                      <div
-                        key={purchase.id}
-                        className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                      >
-                        <div className="truncate">
+                      <div key={purchase.id} className="flex items-center justify-between gap-2 py-2.5">
+                        <div className="min-w-0">
                           <div className="truncate font-semibold text-white">
                             {pl?.name ?? 'Player'}
                           </div>
@@ -546,31 +559,28 @@ export function PublicLiveAuctionClient({
                             {tm?.name ?? 'Team'} · {pl?.cricket_role ?? ''}
                           </div>
                         </div>
-                        <div className="font-bold tabular-nums text-sky-200">
+                        <div className="shrink-0 font-bold tabular-nums text-sky-200">
                           {formatCrore(purchase.final_price)}
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="text-white/55">Purchased players will appear here.</p>
+                  <p className="py-4 text-white/55">Purchased players will appear here.</p>
                 )}
               </div>
             </GlassCard>
 
             <GlassCard className="p-5">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-2.5 text-sm font-semibold text-white">
                 <Clock className="h-4 w-4 text-amber-300" />
                 <span>Upcoming Queue</span>
               </div>
-              <div className="space-y-2 text-xs">
+              <div className="divide-y divide-white/10 text-xs">
                 {upcomingPlayers.length > 0 ? (
                   upcomingPlayers.map((pl) => (
-                    <div
-                      key={pl.id}
-                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                    >
-                      <div className="truncate">
+                    <div key={pl.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <div className="min-w-0">
                         <div className="truncate font-medium text-white">{pl.name}</div>
                         <div className="truncate text-[11px] text-white/55">
                           {pl.academic_year}
@@ -583,7 +593,7 @@ export function PublicLiveAuctionClient({
                     </div>
                   ))
                 ) : (
-                  <p className="text-white/55">No pending players in queue.</p>
+                  <p className="py-4 text-white/55">No pending players in queue.</p>
                 )}
               </div>
             </GlassCard>
