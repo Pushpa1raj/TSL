@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS public.teams (
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   auth_user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  username text UNIQUE,
   role text NOT NULL CHECK (role IN ('admin', 'captain')),
   team_id uuid REFERENCES public.teams(id) ON DELETE RESTRICT,
   display_name text,

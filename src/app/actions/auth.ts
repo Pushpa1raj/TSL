@@ -13,12 +13,19 @@ export async function loginAction(
   _prevState: LoginActionState,
   formData: FormData
 ): Promise<LoginActionState> {
-  const email = String(formData.get('email') ?? '').trim();
+  const rawIdentifier = String(formData.get('identifier') ?? formData.get('email') ?? '')
+    .trim()
+    .toLowerCase();
   const password = String(formData.get('password') ?? '');
 
-  if (!email || !password) {
-    return { error: 'Please enter both your email/username and password.' };
+  if (!rawIdentifier || !password) {
+    return { error: 'Please enter both your username and password.' };
   }
+
+  // Support clean username login by mapping usernames to internal Supabase Auth emails
+  const email = rawIdentifier.includes('@')
+    ? rawIdentifier
+    : `${rawIdentifier.replace(/\s+/g, '')}@tsl-auction.app`;
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {

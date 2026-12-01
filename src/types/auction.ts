@@ -21,6 +21,7 @@ export interface Team {
 export interface Profile {
   id: string;
   auth_user_id: string;
+  username: string | null;
   role: UserRole;
   team_id: string | null;
   display_name: string | null;

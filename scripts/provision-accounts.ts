@@ -5,8 +5,9 @@ import { createClient } from '@supabase/supabase-js';
 interface AccountCredential {
   role: 'admin' | 'captain';
   teamSlug?: string;
+  username: string;
   displayName: string;
-  email: string;
+  email?: string;
   password: string;
 }
 
@@ -26,7 +27,7 @@ async function main() {
   const credPath = path.join(process.cwd(), 'scripts', 'credentials.json');
   if (!fs.existsSync(credPath)) {
     console.error(
-      `Missing ${credPath}. Create it with an array of { role, teamSlug?, displayName, email, password } entries.`
+      `Missing ${credPath}. Create it with an array of { role, teamSlug?, username, displayName, email?, password } entries.`
     );
     process.exit(1);
   }
@@ -43,6 +44,9 @@ async function main() {
   const { data: existingUsers } = await adminClient.auth.admin.listUsers({ perPage: 200 });
 
   for (const acc of accounts) {
+    const cleanUsername = acc.username.trim().toLowerCase().replace(/\s+/g, '');
+    const resolvedEmail = (acc.email?.trim() || `${cleanUsername}@tsl-auction.app`).toLowerCase();
+
     let teamId: string | null = null;
     if (acc.role === 'captain') {
       const team = teams.find((t) => t.slug === acc.teamSlug);
@@ -54,7 +58,7 @@ async function main() {
     }
 
     const existing = existingUsers?.users.find(
-      (u) => u.email?.toLowerCase() === acc.email.toLowerCase()
+      (u) => u.email?.toLowerCase() === resolvedEmail
     );
 
     let userId: string;
@@ -67,18 +71,18 @@ async function main() {
         }
       );
       if (updErr || !updated.user) {
-        console.error(`Failed updating ${acc.email}:`, updErr?.message);
+        console.error(`Failed updating ${cleanUsername}:`, updErr?.message);
         process.exit(1);
       }
       userId = updated.user.id;
     } else {
       const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
-        email: acc.email,
+        email: resolvedEmail,
         password: acc.password,
         email_confirm: true,
       });
       if (createErr || !created.user) {
-        console.error(`Failed creating ${acc.email}:`, createErr?.message);
+        console.error(`Failed creating ${cleanUsername}:`, createErr?.message);
         process.exit(1);
       }
       userId = created.user.id;
@@ -87,6 +91,7 @@ async function main() {
     const { error: profileErr } = await adminClient.from('profiles').upsert(
       {
         auth_user_id: userId,
+        username: cleanUsername,
         role: acc.role,
         team_id: teamId,
         display_name: acc.displayName,
@@ -95,11 +100,13 @@ async function main() {
     );
 
     if (profileErr) {
-      console.error(`Failed upserting profile for ${acc.email}:`, profileErr.message);
+      console.error(`Failed upserting profile for ${cleanUsername}:`, profileErr.message);
       process.exit(1);
     }
 
-    console.log(`Provisioned ${acc.role.toUpperCase()}: ${acc.displayName} (${acc.email})`);
+    console.log(
+      `Provisioned ${acc.role.toUpperCase()}: username="${cleanUsername}" (${acc.displayName})`
+    );
   }
 
   console.log('All accounts provisioned successfully.');

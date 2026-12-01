@@ -20,9 +20,13 @@ async function main() {
 
   const creds = JSON.parse(fs.readFileSync(credPath, 'utf8')) as Array<{
     role: 'admin' | 'captain';
-    email: string;
+    username: string;
+    email?: string;
     password: string;
   }>;
+
+  const resolveEmail = (c: { username: string; email?: string }) =>
+    (c.email?.trim() || `${c.username.trim().toLowerCase().replace(/\s+/g, '')}@tsl-auction.app`).toLowerCase();
 
   const adminCred = creds.find((c) => c.role === 'admin');
   const captainCreds = creds.filter((c) => c.role === 'captain');
@@ -44,12 +48,12 @@ async function main() {
 
   // Sign in admin & 2 captains for simultaneous bid race test
   const adminClient = createClient(url, anonKey);
-  await adminClient.auth.signInWithPassword({ email: adminCred.email, password: adminCred.password });
+  await adminClient.auth.signInWithPassword({ email: resolveEmail(adminCred), password: adminCred.password });
 
   const cap1 = createClient(url, anonKey);
-  await cap1.auth.signInWithPassword({ email: captainCreds[0].email, password: captainCreds[0].password });
+  await cap1.auth.signInWithPassword({ email: resolveEmail(captainCreds[0]), password: captainCreds[0].password });
   const cap2 = createClient(url, anonKey);
-  await cap2.auth.signInWithPassword({ email: captainCreds[1].email, password: captainCreds[1].password });
+  await cap2.auth.signInWithPassword({ email: resolveEmail(captainCreds[1]), password: captainCreds[1].password });
 
   // Verify captain cannot invoke admin_mark_sold
   const { error: capAdminErr } = await cap1.rpc('admin_mark_sold', {

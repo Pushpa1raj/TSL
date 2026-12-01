@@ -52,16 +52,19 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
 
         <form action={formAction} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-xs font-medium text-white/80">
-              Captain / Admin Email
+            <label htmlFor="identifier" className="block text-xs font-medium text-white/80">
+              Username
             </label>
             <GlassInput
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              id="identifier"
+              name="identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
-              placeholder="captain@tsl.local"
+              placeholder="e.g. arka or admin"
             />
           </div>
 
