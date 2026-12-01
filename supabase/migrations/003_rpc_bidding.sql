@@ -284,6 +284,7 @@ BEGIN
 END;
 $$;
 
+
 -- 4. Admin: Pause Bidding
 CREATE OR REPLACE FUNCTION public.admin_pause_bidding()
 RETURNS jsonb
@@ -314,6 +315,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
+
 
 -- 5. Admin: Mark Player SOLD (Atomic Purse Deduction + Squad Assignment)
 CREATE OR REPLACE FUNCTION public.admin_mark_sold(p_player_id uuid)
@@ -507,6 +509,7 @@ BEGIN
 END;
 $$;
 
+
 -- 8. Admin: Return Eligible Unsold / Skipped Player to Pending Queue
 CREATE OR REPLACE FUNCTION public.admin_requeue_player(p_player_id uuid)
 RETURNS jsonb
@@ -543,6 +546,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
+
 
 -- 9. Admin: Compensating Undo of Last Transaction (Sold or Unsold)
 CREATE OR REPLACE FUNCTION public.admin_undo_last_transaction(p_reason text)
@@ -718,6 +722,7 @@ BEGIN
 END;
 $$;
 
+
 -- 11. Admin: Complete Auction
 CREATE OR REPLACE FUNCTION public.admin_complete_auction()
 RETURNS jsonb
@@ -756,6 +761,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
+
 
 -- 12. Admin: Edit Team Identity Details Before Auction Begins
 CREATE OR REPLACE FUNCTION public.admin_update_team_details(
@@ -800,3 +806,41 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
+
+-- Restrict RPC execution strictly to authenticated sessions (never anon/public)
+REVOKE ALL ON FUNCTION public._require_admin() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.place_bid(uuid, bigint, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.place_bid(uuid, bigint, bigint) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_select_player(uuid, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_select_player(uuid, bigint) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_open_bidding() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_open_bidding() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_pause_bidding() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_pause_bidding() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_mark_sold(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_mark_sold(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_mark_unsold(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_mark_unsold(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_skip_player(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_skip_player(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_requeue_player(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_requeue_player(uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_undo_last_transaction(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_undo_last_transaction(text) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_update_auction_config(bigint, bigint, integer, integer, boolean, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_update_auction_config(bigint, bigint, integer, integer, boolean, boolean) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_complete_auction() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_complete_auction() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.admin_update_team_details(uuid, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_update_team_details(uuid, text, text, text, text) TO authenticated;

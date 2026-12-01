@@ -140,6 +140,7 @@ CREATE INDEX IF NOT EXISTS auction_events_created_idx ON public.auction_events (
 CREATE OR REPLACE FUNCTION public.touch_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at = now();

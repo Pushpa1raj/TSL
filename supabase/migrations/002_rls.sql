@@ -51,7 +51,7 @@ CREATE POLICY auction_events_public_select ON public.auction_events
 -- Profiles: users can view their own profile; admins can view all
 CREATE POLICY profiles_self_or_admin_select ON public.profiles
   FOR SELECT TO authenticated
-  USING (auth.uid() = auth_user_id OR public.is_admin());
+  USING ((select auth.uid()) = auth_user_id OR public.is_admin());
 
 -- Admin-only Player Management (captains & public cannot insert/edit/delete players)
 CREATE POLICY players_admin_insert ON public.players
