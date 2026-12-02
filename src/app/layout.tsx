@@ -25,6 +25,10 @@ export const metadata: Metadata = {
   title: "TSL Season 3 | Official Cricket Player Auction",
   description:
     "Official real-time cricket player auction platform for TSL Season 3 — live auction stage, six franchise purses, mobile captain bidding, and tournament results.",
+  icons: {
+    icon: "/tsl-logo.png",
+    apple: "/tsl-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

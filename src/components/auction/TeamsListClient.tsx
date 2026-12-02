@@ -119,7 +119,7 @@ export function TeamsListClient({
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <TeamLogo team={team} size="md" />
+                        <TeamLogo team={team} size="lg" />
                         <div className="min-w-0">
                           <h2 className="truncate font-editorial text-xl font-semibold text-[#1C1716]">
                             {team.name}

@@ -55,9 +55,12 @@ export function GlassNav({ role, teamName, muted: controlledMuted, onToggleMute 
         {/* Main Masthead Row */}
         <div className="flex h-16 items-center justify-between gap-3">
           <Link href="/" className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#B3924F]/60 bg-[#5E1725] font-editorial text-sm font-bold tracking-wider text-[#F7F0E0]">
-              TSL
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/tsl-logo.png"
+              alt="Techno Super League TSL Logo"
+              className="h-11 w-11 shrink-0 rounded-full border border-[#B3924F]/70 bg-[#151A36] object-cover shadow-[0_1px_2px_rgba(28,23,22,0.12)]"
+            />
             <div className="min-w-0">
               <div className="truncate font-editorial text-lg font-semibold leading-tight tracking-tight text-[#1C1716] sm:text-xl">
                 TSL Season 3

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useActionState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { loginAction, type LoginActionState } from '@/app/actions/auth';
 import { LiquidGlassArea } from '@/components/glass/LiquidGlassArea';
 import { GlassButton, GlassCard, GlassInput } from '@/components/glass/GlassPrimitives';
@@ -23,10 +23,13 @@ export function LoginFormClient({ configured }: { configured: boolean }) {
       }}
     >
       <GlassCard accentTop className="p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md border border-[#5E1725] bg-[#5E1725] text-[#FBF3E0]">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+        <div className="mb-6 flex items-center gap-3.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/tsl-logo.png"
+            alt="Techno Super League TSL Logo"
+            className="h-12 w-12 shrink-0 rounded-full border border-[#B3924F]/70 bg-[#151A36] object-cover shadow-[0_1px_2px_rgba(28,23,22,0.12)]"
+          />
           <div>
             <h1 className="font-editorial text-2xl font-semibold tracking-tight text-[#1C1716]">
               TSL Season 3 Sign In

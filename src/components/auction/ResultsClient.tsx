@@ -145,7 +145,7 @@ export function ResultsClient({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE2D3] pb-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <TeamLogo team={team} size="md" />
+                      <TeamLogo team={team} size="lg" />
                       <div className="min-w-0">
                         <h3 className="truncate font-editorial text-xl font-semibold text-[#1C1716]">
                           {team.name}

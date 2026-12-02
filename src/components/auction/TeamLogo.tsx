@@ -14,10 +14,10 @@ export function TeamLogo({
 
   const dims =
     size === 'sm'
-      ? 'h-8 w-8 text-[11px]'
+      ? 'h-9 w-9 text-[11px]'
       : size === 'lg'
-        ? 'h-14 w-14 text-base'
-        : 'h-11 w-11 text-xs';
+        ? 'h-16 w-16 text-base'
+        : 'h-12 w-12 text-xs';
 
   const initials = team.name
     .split(/\s+/)
@@ -29,7 +29,7 @@ export function TeamLogo({
   if (team.logo_url && !imgError) {
     return (
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#D4C9B4] bg-[#F7F3EA] ${dims}`}
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#C9BCA4] bg-[#161920] shadow-[0_1px_2px_rgba(28,23,22,0.12)] ${dims}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

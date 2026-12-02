@@ -204,7 +204,7 @@ export function CaptainDashboardClient({
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3.5">
-              <TeamLogo team={myTeam} size="md" />
+              <TeamLogo team={myTeam} size="lg" />
               <div className="min-w-0">
                 <div className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8B6D38]">
                   Captain · {captainName || myTeam.captain_name}

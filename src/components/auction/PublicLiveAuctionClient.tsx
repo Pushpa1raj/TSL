@@ -296,8 +296,8 @@ export function PublicLiveAuctionClient({
                     {/* Leading Team Banner */}
                     {leadingTeam ? (
                       <div className="flex items-center justify-between gap-3 rounded-md border border-[#D8BF84] bg-[#FAF4E6] px-4 py-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <TeamLogo team={leadingTeam} size="md" />
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <TeamLogo team={leadingTeam} size="lg" />
                           <div className="min-w-0">
                             <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8B6D38]">
                               {state?.status === 'sold' ? 'Winning Franchise' : 'Highest Bidding Team'}

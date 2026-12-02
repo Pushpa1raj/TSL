@@ -978,7 +978,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
-                      <TeamLogo team={team} size="md" />
+                      <TeamLogo team={team} size="lg" />
                       <div className="min-w-0">
                         <h3 className="truncate font-editorial text-lg font-semibold text-[#1C1716]">
                           {team.name}
