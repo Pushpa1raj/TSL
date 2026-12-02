@@ -6,7 +6,7 @@ import { GlassBadge, GlassCard, GlassInput, GlassSelect } from '@/components/gla
 import { GlassNav } from '@/components/glass/GlassNav';
 import { SetupNotice } from '@/components/auction/SetupNotice';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
-import { formatCrore } from '@/lib/currency';
+import { formatAuctionPrice } from '@/lib/currency';
 import type { AuctionSnapshot, UserRole } from '@/types/auction';
 
 export function PlayerDirectoryClient({
@@ -190,7 +190,7 @@ export function PlayerDirectoryClient({
                         ) : null}
                       </div>
                       <span className="font-mono font-semibold tabular-nums text-[#1C1716]">
-                        Base {formatCrore(p.base_price)}
+                        Base {formatAuctionPrice(p.base_price)}
                       </span>
                     </div>
 
@@ -198,7 +198,7 @@ export function PlayerDirectoryClient({
                       <div className="flex items-center justify-between rounded-md border border-[#D8BF84] bg-[#F6EED9] px-3 py-2 text-xs">
                         <span className="font-semibold text-[#1C1716]">{assignedTeam.name}</span>
                         <span className="font-mono font-bold tabular-nums text-[#5E1725]">
-                          {formatCrore(p.sold_price)}
+                          {formatAuctionPrice(p.sold_price)}
                         </span>
                       </div>
                     ) : null}
@@ -248,7 +248,7 @@ export function PlayerDirectoryClient({
                         </td>
                         <td className="px-4 py-3.5 text-[#4E4540]">{p.category ?? '—'}</td>
                         <td className="px-4 py-3.5 font-mono tabular-nums text-[#1C1716]">
-                          {formatCrore(p.base_price)}
+                          {formatAuctionPrice(p.base_price)}
                         </td>
                         <td className="px-4 py-3.5">
                           <GlassBadge
@@ -272,7 +272,7 @@ export function PlayerDirectoryClient({
                             <div>
                               <div className="font-semibold text-[#1C1716]">{assignedTeam.name}</div>
                               <div className="font-mono font-bold text-[#5E1725]">
-                                {formatCrore(p.sold_price)}
+                                {formatAuctionPrice(p.sold_price)}
                               </div>
                             </div>
                           ) : (

@@ -7,7 +7,7 @@ import { GlassNav } from '@/components/glass/GlassNav';
 import { TeamLogo } from '@/components/auction/TeamLogo';
 import { SetupNotice } from '@/components/auction/SetupNotice';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
-import { formatCrore, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
+import { formatAuctionPrice, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
 import type { AuctionSnapshot, UserRole } from '@/types/auction';
 
 export function TeamsListClient({
@@ -70,15 +70,15 @@ export function TeamsListClient({
               <p className="mt-1.5 text-xs text-[#5F554F] sm:text-sm">
                 League Purse:{' '}
                 <span className="font-mono font-semibold text-[#1C1716]">
-                  {formatCrore(TOTAL_AUCTION_BUDGET)}
+                  {formatAuctionPrice(TOTAL_AUCTION_BUDGET)}
                 </span>{' '}
                 · Spent:{' '}
                 <span className="font-mono font-semibold text-[#7D5110]">
-                  {formatCrore(totalSpent)}
+                  {formatAuctionPrice(totalSpent)}
                 </span>{' '}
                 · Remaining:{' '}
                 <span className="font-mono font-semibold text-[#175536]">
-                  {formatCrore(totalRemaining)}
+                  {formatAuctionPrice(totalRemaining)}
                 </span>
               </p>
             </div>
@@ -138,7 +138,7 @@ export function TeamsListClient({
                           Start
                         </div>
                         <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#4E4540]">
-                          {formatCrore(team.starting_purse, true)}
+                          {formatAuctionPrice(team.starting_purse, true)}
                         </div>
                       </div>
                       <div>
@@ -146,7 +146,7 @@ export function TeamsListClient({
                           Spent
                         </div>
                         <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#7D5110]">
-                          {formatCrore(spent)}
+                          {formatAuctionPrice(spent)}
                         </div>
                       </div>
                       <div>
@@ -155,7 +155,7 @@ export function TeamsListClient({
                           <span>Left</span>
                         </div>
                         <div className="mt-0.5 font-mono font-bold tabular-nums text-[#175536]">
-                          {formatCrore(team.remaining_purse)}
+                          {formatAuctionPrice(team.remaining_purse)}
                         </div>
                       </div>
                     </div>
@@ -206,7 +206,7 @@ export function TeamsListClient({
                                   </div>
                                 </div>
                                 <span className="shrink-0 font-mono font-bold tabular-nums text-[#5E1725]">
-                                  {formatCrore(p.final_price)}
+                                  {formatAuctionPrice(p.final_price)}
                                 </span>
                               </div>
                             );

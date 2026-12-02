@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CATEGORY_BASE_PRICES,
   ONE_CRORE,
   ONE_LAKH,
   QUICK_BID_INCREMENTS,
   TEAM_STARTING_PURSE,
   TOTAL_AUCTION_BUDGET,
   croresToRupees,
+  formatAuctionPrice,
   formatCrore,
+  getCategoryBasePrice,
 } from '../currency';
 import {
   computeCustomIncrementBidAmount,
@@ -141,4 +144,58 @@ test('bid eligibility enforces open status, purse limits, custom increments, and
     maxSquadSize: null,
   });
   assert.equal(paused.canBid, false);
+});
+
+test('category base prices and Lakh/Crore auction formatting', () => {
+  assert.equal(CATEGORY_BASE_PRICES.B, 1_000_000);
+  assert.equal(CATEGORY_BASE_PRICES['B+'], 2_000_000);
+  assert.equal(CATEGORY_BASE_PRICES.A, 5_000_000);
+  assert.equal(CATEGORY_BASE_PRICES['A+'], 10_000_000);
+
+  assert.equal(getCategoryBasePrice('B'), 1_000_000);
+  assert.equal(getCategoryBasePrice('B+'), 2_000_000);
+  assert.equal(getCategoryBasePrice('A'), 5_000_000);
+  assert.equal(getCategoryBasePrice('A+'), 10_000_000);
+  assert.equal(getCategoryBasePrice(null), 10_000_000);
+
+  assert.equal(formatAuctionPrice(1_000_000), '₹10 Lakh');
+  assert.equal(formatAuctionPrice(1_000_000, true), '₹10L');
+  assert.equal(formatAuctionPrice(2_000_000), '₹20 Lakh');
+  assert.equal(formatAuctionPrice(5_000_000), '₹50 Lakh');
+  assert.equal(formatAuctionPrice(10_000_000), '₹1 Cr');
+  assert.equal(formatAuctionPrice(11_000_000), '₹1.1 Cr');
+  assert.equal(formatAuctionPrice(1_000_000_000), '₹100 Cr');
+
+  const catBPlayer: Player = {
+    id: 'p-cat-b',
+    name: 'Cat B Player',
+    alt_name: null,
+    department: 'IT',
+    academic_year: '1st Year',
+    cricket_role: 'Batter',
+    category: 'B',
+    photo_url: null,
+    base_price: CATEGORY_BASE_PRICES.B,
+    auction_status: 'active',
+    assigned_team_id: null,
+    sold_price: null,
+    sort_order: 96,
+    created_at: '',
+    updated_at: '',
+  };
+
+  const openCatB: AuctionState = {
+    id: 1,
+    current_player_id: 'p-cat-b',
+    status: 'open',
+    current_highest_bid: 0,
+    highest_bid_team_id: null,
+    bid_increment: 1_000_000,
+    timer_ends_at: null,
+    version: 1,
+    updated_at: '',
+  };
+
+  assert.equal(computeNextBidAmount(openCatB, catBPlayer), 1_000_000);
+  assert.equal(computeCustomIncrementBidAmount(openCatB, catBPlayer, 1_000_000), 2_000_000);
 });

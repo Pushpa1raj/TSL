@@ -182,6 +182,7 @@ BEGIN
   END IF;
 END;
 $$;
+
 -- 002_rls.sql
 -- Strict Row Level Security (RLS) policies + Storage bucket policies
 
@@ -288,6 +289,7 @@ CREATE POLICY "Admin delete player photos"
   ON storage.objects FOR DELETE
   TO authenticated
   USING (bucket_id = 'player-photos' AND public.is_admin());
+
 -- 003_rpc_bidding.sql
 -- Atomic, lock-protected PostgreSQL RPCs for bidding, settlement, undo, and admin control.
 
@@ -1134,6 +1136,7 @@ GRANT EXECUTE ON FUNCTION public.admin_complete_auction() TO authenticated;
 
 REVOKE ALL ON FUNCTION public.admin_update_team_details(uuid, text, text, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_update_team_details(uuid, text, text, text, text) TO authenticated;
+
 -- 004_seed_teams.sql
 -- Seeds the 6 TSL Season 3 teams (₹100 Crore each = 1,000,000,000 rupees; ₹600 Crore total)
 -- and singleton auction_config + auction_state rows.
@@ -1172,12 +1175,28 @@ INSERT INTO public.auction_state (
 )
 VALUES (1, NULL, 'idle', 0, NULL, 1000000, NULL, 0)
 ON CONFLICT (id) DO NOTHING;
+
 -- 005_seed_players.sql
 -- Complete verified TSL Season 3 Player Roster (114 players across 4th, 3rd, 2nd, and 1st Year)
 -- Idempotent insert based on (sort_order, name).
 
 INSERT INTO public.players (sort_order, name, alt_name, department, academic_year, cricket_role, category, base_price, auction_status)
-SELECT v.sort_order, v.name, v.alt_name, v.department, v.academic_year, v.cricket_role, v.category, 10000000, 'pending'
+SELECT
+  v.sort_order,
+  v.name,
+  v.alt_name,
+  v.department,
+  v.academic_year,
+  v.cricket_role,
+  v.category,
+  CASE v.category
+    WHEN 'B' THEN 1000000
+    WHEN 'B+' THEN 2000000
+    WHEN 'A' THEN 5000000
+    WHEN 'A+' THEN 10000000
+    ELSE 10000000
+  END,
+  'pending'
 FROM (
   VALUES
     (1, 'Ankit Bhaiya', NULL, '—', '4th Year', '—', NULL),
@@ -1305,6 +1324,7 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.players p
   WHERE p.sort_order = v.sort_order AND p.name = v.name
 );
+
 -- 006_advisors_hardening.sql
 -- Tightens is_admin() execution scope and adds covering indexes for foreign keys.
 
@@ -1317,6 +1337,7 @@ CREATE INDEX IF NOT EXISTS auction_events_team_idx ON public.auction_events (tea
 CREATE INDEX IF NOT EXISTS auction_state_player_idx ON public.auction_state (current_player_id);
 CREATE INDEX IF NOT EXISTS auction_state_team_idx ON public.auction_state (highest_bid_team_id);
 CREATE INDEX IF NOT EXISTS bids_captain_idx ON public.bids (captain_profile_id);
+
 -- 007_default_increment_10l.sql
 -- Sets default minimum bid increment to ₹10 Lakh (1,000,000 rupees) so +10L, +20L, +50L, and +1 Cr quick bids are all valid.
 
@@ -1333,6 +1354,7 @@ WHERE id = 1 AND default_bid_increment = 5000000;
 UPDATE public.auction_state
 SET bid_increment = 1000000
 WHERE id = 1 AND bid_increment = 5000000;
+
 -- 008_safe_test_reset.sql
 -- Guarded pre-event reset RPC for clearing pre-auction test artifacts safely.
 -- Blocks execution if active (non-reversed) player purchases exist or bidding is currently open.
@@ -1418,3 +1440,116 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_reset_test_auction(text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_reset_test_auction(text, boolean) TO authenticated;
+
+-- 009_category_base_prices.sql
+-- Sets category-based opening base prices:
+--   B  -> ₹10 Lakh (1,000,000 rupees)
+--   B+ -> ₹20 Lakh (2,000,000 rupees)
+--   A  -> ₹50 Lakh (5,000,000 rupees)
+--   A+ -> ₹1 Cr    (10,000,000 rupees)
+-- Uncategorized players keep auction_config.default_base_price (₹1 Cr).
+
+CREATE OR REPLACE FUNCTION public.category_base_price(
+  p_category text,
+  p_default bigint DEFAULT 10000000
+)
+RETURNS bigint
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public
+AS $$
+  SELECT CASE p_category
+    WHEN 'B' THEN 1000000::bigint
+    WHEN 'B+' THEN 2000000::bigint
+    WHEN 'A' THEN 5000000::bigint
+    WHEN 'A+' THEN 10000000::bigint
+    ELSE COALESCE(p_default, 10000000::bigint)
+  END;
+$$;
+
+REVOKE ALL ON FUNCTION public.category_base_price(text, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.category_base_price(text, bigint) TO authenticated;
+
+UPDATE public.players
+SET base_price = public.category_base_price(category, base_price)
+WHERE category IN ('B', 'B+', 'A', 'A+');
+
+-- Preserve category base-price tiers when admin runs pre-event test reset
+CREATE OR REPLACE FUNCTION public.admin_reset_test_auction(
+  p_confirmation text,
+  p_reset_player_base_prices boolean DEFAULT false
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_admin public.profiles;
+  v_state public.auction_state;
+  v_config public.auction_config;
+  v_active_purchases integer;
+BEGIN
+  v_admin := public._require_admin();
+
+  IF p_confirmation IS NULL OR btrim(p_confirmation) <> 'RESET TSL3' THEN
+    RAISE EXCEPTION 'CONFIRMATION_MISMATCH: Type RESET TSL3 exactly to confirm pre-event test reset' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_state FROM public.auction_state WHERE id = 1 FOR UPDATE;
+  IF v_state.status = 'open' THEN
+    RAISE EXCEPTION 'BIDDING_OPEN: Pause or close active bidding before resetting test data' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT COUNT(*) INTO v_active_purchases
+  FROM public.purchases
+  WHERE is_reversed = false;
+
+  IF v_active_purchases > 0 THEN
+    RAISE EXCEPTION 'ACTIVE_PURCHASES_EXIST: Cannot run pre-event reset while % active sold player(s) exist. Undo purchases first.', v_active_purchases USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_config FROM public.auction_config WHERE id = 1 FOR UPDATE;
+
+  DELETE FROM public.bids;
+  DELETE FROM public.purchases WHERE is_reversed = true;
+  DELETE FROM public.auction_events;
+
+  UPDATE public.teams
+  SET remaining_purse = starting_purse;
+
+  UPDATE public.players
+  SET
+    auction_status = 'pending',
+    assigned_team_id = NULL,
+    sold_price = NULL,
+    base_price = CASE
+      WHEN p_reset_player_base_prices THEN public.category_base_price(category, v_config.default_base_price)
+      ELSE base_price
+    END;
+
+  UPDATE public.auction_config
+  SET auction_phase = 'not_started'
+  WHERE id = 1;
+
+  UPDATE public.auction_state
+  SET
+    current_player_id = NULL,
+    status = 'idle',
+    current_highest_bid = 0,
+    highest_bid_team_id = NULL,
+    timer_ends_at = NULL,
+    version = 0
+  WHERE id = 1;
+
+  INSERT INTO public.auction_events (event_type, actor_profile_id, reason, details)
+  VALUES (
+    'TEST_AUCTION_RESET',
+    v_admin.id,
+    'Pre-event test data reset',
+    jsonb_build_object('reset_base_prices', p_reset_player_base_prices)
+  );
+
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;

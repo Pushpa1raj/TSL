@@ -18,7 +18,7 @@ import { GlassNav } from '@/components/glass/GlassNav';
 import { TeamLogo } from '@/components/auction/TeamLogo';
 import { AuctionTimer } from '@/components/auction/AuctionTimer';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
-import { formatCrore, QUICK_BID_INCREMENTS } from '@/lib/currency';
+import { formatAuctionPrice, QUICK_BID_INCREMENTS } from '@/lib/currency';
 import {
   computeCustomIncrementBidAmount,
   evaluateCaptainBidEligibility,
@@ -116,7 +116,7 @@ export function CaptainDashboardClient({
         if (res.ok && res.data) {
           setBidFeedback({
             ok: true,
-            text: `Bid accepted at ${formatCrore(res.data.amount)}!`,
+            text: `Bid accepted at ${formatAuctionPrice(res.data.amount)}!`,
             version: res.data.version,
           });
         } else {
@@ -234,7 +234,7 @@ export function CaptainDashboardClient({
                 <span className="truncate">Remaining</span>
               </div>
               <div className="mt-0.5 truncate font-mono text-base font-bold tabular-nums text-[#175536] sm:text-2xl">
-                {formatCrore(myTeam.remaining_purse)}
+                {formatAuctionPrice(myTeam.remaining_purse)}
               </div>
             </div>
 
@@ -243,7 +243,7 @@ export function CaptainDashboardClient({
                 Spent
               </div>
               <div className="mt-0.5 truncate font-mono text-base font-bold tabular-nums text-[#7D5110] sm:text-2xl">
-                {formatCrore(totalSpent)}
+                {formatAuctionPrice(totalSpent)}
               </div>
             </div>
 
@@ -361,7 +361,7 @@ export function CaptainDashboardClient({
                           {currentPlayer.name}
                         </h2>
                         <p className="mt-0.5 text-xs font-semibold text-[#5F554F] sm:text-sm">
-                          {currentPlayer.cricket_role} · Base {formatCrore(currentPlayer.base_price)}
+                          {currentPlayer.cricket_role} · Base {formatAuctionPrice(currentPlayer.base_price)}
                         </p>
                       </div>
                     </div>
@@ -380,8 +380,8 @@ export function CaptainDashboardClient({
                       </div>
                       <div className="mt-0.5 font-mono text-2xl font-bold tabular-nums text-[#5E1725] sm:text-3xl">
                         {hasOpeningBid
-                          ? formatCrore(state?.current_highest_bid)
-                          : formatCrore(currentPlayer.base_price)}
+                          ? formatAuctionPrice(state?.current_highest_bid)
+                          : formatAuctionPrice(currentPlayer.base_price)}
                       </div>
                       <div className="mt-0.5 text-xs font-medium text-[#4E4540]">
                         {leadingTeam ? `Leading: ${leadingTeam.name}` : 'No bids placed yet'}
@@ -419,7 +419,7 @@ export function CaptainDashboardClient({
                             }
                           >
                             {tm?.name ?? 'Team'}:{' '}
-                            <span className="font-mono tabular-nums">{formatCrore(b.amount)}</span>
+                            <span className="font-mono tabular-nums">{formatAuctionPrice(b.amount)}</span>
                           </span>
                         );
                       })}
@@ -441,7 +441,7 @@ export function CaptainDashboardClient({
                     <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#6A605A]">
                       <span>Quick Bid Increments</span>
                       <span className="font-mono">
-                        Min step: {formatCrore(state?.bid_increment ?? 1_000_000)}
+                        Min step: {formatAuctionPrice(state?.bid_increment ?? 1_000_000)}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -474,7 +474,7 @@ export function CaptainDashboardClient({
                               {isThisPending ? 'Bidding…' : step.label}
                             </span>
                             <span className="font-mono text-[11px] font-semibold tabular-nums opacity-85">
-                              {currentPlayer ? `→ ${formatCrore(targetAmount)}` : 'Ready'}
+                              {currentPlayer ? `→ ${formatAuctionPrice(targetAmount)}` : 'Ready'}
                             </span>
                           </GlassButton>
                         );
@@ -495,8 +495,8 @@ export function CaptainDashboardClient({
                         ? 'Submitting Bid…'
                         : baseEligibility.canBid
                           ? hasOpeningBid
-                            ? `Place Bid · ${formatCrore(baseEligibility.nextBidAmount)}`
-                            : `Bid Base Price · ${formatCrore(baseEligibility.nextBidAmount)}`
+                            ? `Place Bid · ${formatAuctionPrice(baseEligibility.nextBidAmount)}`
+                            : `Bid Base Price · ${formatAuctionPrice(baseEligibility.nextBidAmount)}`
                           : baseEligibility.reason || 'Bidding Unavailable'}
                     </span>
                   </GlassButton>
@@ -549,7 +549,7 @@ export function CaptainDashboardClient({
                         </div>
                       </div>
                       <div className="shrink-0 font-mono font-bold tabular-nums text-[#5E1725]">
-                        {formatCrore(p.final_price)}
+                        {formatAuctionPrice(p.final_price)}
                       </div>
                     </div>
                   );
@@ -586,7 +586,7 @@ export function CaptainDashboardClient({
                         </div>
                       </div>
                       <div className="shrink-0 font-mono font-bold tabular-nums text-[#1C1716]">
-                        {formatCrore(b.amount)}
+                        {formatAuctionPrice(b.amount)}
                       </div>
                     </div>
                   );

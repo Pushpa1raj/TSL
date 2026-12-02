@@ -1,7 +1,24 @@
+import type { PlayerCategory } from '@/types/auction';
+
 export const ONE_LAKH = 100_000;
 export const ONE_CRORE = 10_000_000;
 export const TEAM_STARTING_PURSE = 100 * ONE_CRORE; // ₹100 Crore = 1,000,000,000 rupees
 export const TOTAL_AUCTION_BUDGET = 6 * TEAM_STARTING_PURSE; // ₹600 Crore
+
+export const CATEGORY_BASE_PRICES: Record<PlayerCategory, number> = {
+  'A+': 1 * ONE_CRORE, // ₹1 Cr
+  A: 50 * ONE_LAKH, // ₹50 Lakh
+  'B+': 20 * ONE_LAKH, // ₹20 Lakh
+  B: 10 * ONE_LAKH, // ₹10 Lakh
+};
+
+export function getCategoryBasePrice(
+  category: PlayerCategory | null | undefined,
+  fallback = 1 * ONE_CRORE
+): number {
+  if (!category) return fallback;
+  return CATEGORY_BASE_PRICES[category] ?? fallback;
+}
 
 export const QUICK_BID_INCREMENTS = [
   { label: '+10 Lakh', shortLabel: '+10L', amount: 10 * ONE_LAKH },
@@ -28,6 +45,25 @@ export function formatCrore(rupees: number | null | undefined, compact = false):
   }
   const fixed = crores.toFixed(compact ? 1 : 2).replace(/\.?0+$/, '');
   return `₹${fixed} Cr`;
+}
+
+/**
+ * Formats an integer rupee amount using Indian Lakh/Crore auction units:
+ * - Below ₹1 Cr (e.g. 1,000,000) -> "₹10 Lakh" (or "₹10L" compact)
+ * - ₹1 Cr and above (or 0)      -> "₹1 Cr", "₹1.2 Cr", "₹100 Cr"
+ */
+export function formatAuctionPrice(rupees: number | null | undefined, compact = false): string {
+  if (rupees === null || rupees === undefined || !Number.isFinite(rupees)) {
+    return '₹0 Cr';
+  }
+  if (rupees > 0 && rupees < ONE_CRORE) {
+    const lakhs = rupees / ONE_LAKH;
+    const fixed = Number.isInteger(lakhs)
+      ? String(lakhs)
+      : lakhs.toFixed(compact ? 1 : 2).replace(/\.?0+$/, '');
+    return compact ? `₹${fixed}L` : `₹${fixed} Lakh`;
+  }
+  return formatCrore(rupees, compact);
 }
 
 /**

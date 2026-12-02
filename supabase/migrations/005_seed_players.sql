@@ -3,7 +3,22 @@
 -- Idempotent insert based on (sort_order, name).
 
 INSERT INTO public.players (sort_order, name, alt_name, department, academic_year, cricket_role, category, base_price, auction_status)
-SELECT v.sort_order, v.name, v.alt_name, v.department, v.academic_year, v.cricket_role, v.category, 10000000, 'pending'
+SELECT
+  v.sort_order,
+  v.name,
+  v.alt_name,
+  v.department,
+  v.academic_year,
+  v.cricket_role,
+  v.category,
+  CASE v.category
+    WHEN 'B' THEN 1000000
+    WHEN 'B+' THEN 2000000
+    WHEN 'A' THEN 5000000
+    WHEN 'A+' THEN 10000000
+    ELSE 10000000
+  END,
+  'pending'
 FROM (
   VALUES
     (1, 'Ankit Bhaiya', NULL, '—', '4th Year', '—', NULL),

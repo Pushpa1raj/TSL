@@ -20,7 +20,7 @@ import { TeamLogo } from '@/components/auction/TeamLogo';
 import { AuctionTimer } from '@/components/auction/AuctionTimer';
 import { SetupNotice } from '@/components/auction/SetupNotice';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
-import { formatCrore, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
+import { formatAuctionPrice, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
 import { computeNextBidAmount } from '@/lib/biddingRules';
 import type { AuctionSnapshot, UserRole } from '@/types/auction';
 
@@ -182,7 +182,7 @@ export function PublicLiveAuctionClient({
                   />
                 </div>
                 <span className="font-mono text-xs text-[#6A605A]">
-                  Min Step: {formatCrore(state?.bid_increment ?? 0)}
+                  Min Step: {formatAuctionPrice(state?.bid_increment ?? 0)}
                 </span>
               </div>
 
@@ -252,7 +252,7 @@ export function PublicLiveAuctionClient({
                         <CheckCircle2 className="h-5 w-5 shrink-0" />
                         <span>
                           SOLD TO {leadingTeam.name.toUpperCase()} FOR{' '}
-                          {formatCrore(state.current_highest_bid)}
+                          {formatAuctionPrice(state.current_highest_bid)}
                         </span>
                       </div>
                     ) : state?.status === 'unsold' ? (
@@ -269,10 +269,10 @@ export function PublicLiveAuctionClient({
                           Base Price
                         </div>
                         <div className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#1C1716]">
-                          {formatCrore(currentPlayer.base_price)}
+                          {formatAuctionPrice(currentPlayer.base_price)}
                         </div>
                         <div className="mt-1 font-mono text-xs text-[#6A605A]">
-                          Increment: {formatCrore(state?.bid_increment ?? 0)}
+                          Increment: {formatAuctionPrice(state?.bid_increment ?? 0)}
                         </div>
                       </div>
 
@@ -282,12 +282,12 @@ export function PublicLiveAuctionClient({
                         </div>
                         <div className="mt-1 font-editorial text-4xl font-bold tabular-nums text-[#5E1725]">
                           {state?.highest_bid_team_id
-                            ? formatCrore(state.current_highest_bid)
+                            ? formatAuctionPrice(state.current_highest_bid)
                             : 'No Bids Yet'}
                         </div>
                         <div className="mt-1 font-mono text-xs text-[#5F554F]">
                           {state?.status === 'open'
-                            ? `Next valid bid: ${formatCrore(nextBid)}`
+                            ? `Next valid bid: ${formatAuctionPrice(nextBid)}`
                             : `Phase: ${snapshot.config?.auction_phase?.replace('_', ' ') ?? 'not started'}`}
                         </div>
                       </div>
@@ -310,7 +310,7 @@ export function PublicLiveAuctionClient({
                         <div className="shrink-0 text-right text-xs text-[#5F554F]">
                           <div>Capt. {leadingTeam.captain_name}</div>
                           <div className="font-mono font-semibold text-[#1B5E3C]">
-                            {formatCrore(leadingTeam.remaining_purse)} left
+                            {formatAuctionPrice(leadingTeam.remaining_purse)} left
                           </div>
                         </div>
                       </div>
@@ -375,7 +375,7 @@ export function PublicLiveAuctionClient({
                               idx === 0 ? 'text-[#5E1725]' : 'text-[#1C1716]'
                             }`}
                           >
-                            {formatCrore(bid.amount)}
+                            {formatAuctionPrice(bid.amount)}
                           </div>
                         </div>
                       );
@@ -395,19 +395,19 @@ export function PublicLiveAuctionClient({
                 <div className="flex items-center justify-between text-[#5F554F]">
                   <span>Total Combined Budget</span>
                   <span className="font-mono font-semibold text-[#1C1716]">
-                    {formatCrore(TOTAL_AUCTION_BUDGET)}
+                    {formatAuctionPrice(TOTAL_AUCTION_BUDGET)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[#5F554F]">
                   <span>Total Spent</span>
                   <span className="font-mono font-semibold text-[#5E1725]">
-                    {formatCrore(totalSpent)}
+                    {formatAuctionPrice(totalSpent)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-t border-[#DED5C3] pt-2 text-[#1C1716]">
                   <span className="font-semibold">Remaining League Purse</span>
                   <span className="font-mono font-bold text-[#1B5E3C]">
-                    {formatCrore(totalRemaining)}
+                    {formatAuctionPrice(totalRemaining)}
                   </span>
                 </div>
               </div>
@@ -480,7 +480,7 @@ export function PublicLiveAuctionClient({
                         Start
                       </div>
                       <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#1C1716]">
-                        {formatCrore(team.starting_purse, true)}
+                        {formatAuctionPrice(team.starting_purse, true)}
                       </div>
                     </div>
                     <div>
@@ -488,7 +488,7 @@ export function PublicLiveAuctionClient({
                         Spent
                       </div>
                       <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#5E1725]">
-                        {formatCrore(spent)}
+                        {formatAuctionPrice(spent)}
                       </div>
                     </div>
                     <div>
@@ -496,7 +496,7 @@ export function PublicLiveAuctionClient({
                         Remaining
                       </div>
                       <div className="mt-0.5 font-mono font-bold tabular-nums text-[#1B5E3C]">
-                        {formatCrore(team.remaining_purse)}
+                        {formatAuctionPrice(team.remaining_purse)}
                       </div>
                     </div>
                   </div>
@@ -550,7 +550,7 @@ export function PublicLiveAuctionClient({
                         </div>
                         <span className="shrink-0 font-mono text-[#5F554F]">
                           {ev.event_type === 'PLAYER_SOLD'
-                            ? `${tm?.name ?? ''} · ${formatCrore(price)}`
+                            ? `${tm?.name ?? ''} · ${formatAuctionPrice(price)}`
                             : ev.event_type === 'PLAYER_UNSOLD'
                               ? 'UNSOLD'
                               : 'REVERTED'}
@@ -587,7 +587,7 @@ export function PublicLiveAuctionClient({
                           </div>
                         </div>
                         <div className="shrink-0 font-mono font-bold tabular-nums text-[#5E1725]">
-                          {formatCrore(purchase.final_price)}
+                          {formatAuctionPrice(purchase.final_price)}
                         </div>
                       </div>
                     );
@@ -617,7 +617,7 @@ export function PublicLiveAuctionClient({
                         </div>
                       </div>
                       <span className="shrink-0 font-mono font-semibold text-[#1C1716]">
-                        {formatCrore(pl.base_price)}
+                        {formatAuctionPrice(pl.base_price)}
                       </span>
                     </div>
                   ))

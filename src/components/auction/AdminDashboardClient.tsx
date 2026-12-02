@@ -35,7 +35,8 @@ import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
 import { createClient } from '@/lib/supabase/client';
 import {
   croresToRupees,
-  formatCrore,
+  formatAuctionPrice,
+  getCategoryBasePrice,
   ONE_CRORE,
   ONE_LAKH,
   rupeesToCrores,
@@ -404,7 +405,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                   />
                 </div>
                 <span className="font-mono text-xs text-[#5F554F]">
-                  Min Step: <strong className="text-[#1C1716]">{formatCrore(state?.bid_increment ?? 0)}</strong>
+                  Min Step: <strong className="text-[#1C1716]">{formatAuctionPrice(state?.bid_increment ?? 0)}</strong>
                 </span>
               </div>
 
@@ -452,7 +453,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                         <p className="text-xs italic text-[#6A605A]">Alt: {currentPlayer.alt_name}</p>
                       ) : null}
                       <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider text-[#5E1725]">
-                        {currentPlayer.cricket_role} · Base {formatCrore(currentPlayer.base_price)}
+                        {currentPlayer.cricket_role} · Base {formatAuctionPrice(currentPlayer.base_price)}
                       </p>
                     </div>
                   </div>
@@ -464,7 +465,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                     </div>
                     <div className="mt-1 font-editorial text-3xl font-bold tabular-nums text-[#5E1725]">
                       {state?.highest_bid_team_id
-                        ? formatCrore(state.current_highest_bid)
+                        ? formatAuctionPrice(state.current_highest_bid)
                         : 'No Bids Yet'}
                     </div>
                     {leadingTeam ? (
@@ -475,13 +476,13 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                             {leadingTeam.name}
                           </div>
                           <div className="font-mono text-[11px] text-[#1B5E3C]">
-                            {formatCrore(leadingTeam.remaining_purse)} left
+                            {formatAuctionPrice(leadingTeam.remaining_purse)} left
                           </div>
                         </div>
                       </div>
                     ) : (
                       <div className="mt-2 font-mono text-xs text-[#6A605A]">
-                        Opening at {formatCrore(currentPlayer.base_price)}
+                        Opening at {formatAuctionPrice(currentPlayer.base_price)}
                       </div>
                     )}
                   </div>
@@ -570,7 +571,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                         pendingPlayers.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name} ({p.academic_year}
-                            {p.category ? ` ${p.category}` : ''}) · {formatCrore(p.base_price)}
+                            {p.category ? ` ${p.category}` : ''}) · {formatAuctionPrice(p.base_price)}
                           </option>
                         ))
                       ) : (
@@ -719,7 +720,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                         >
                           <span className="truncate">{tm?.name ?? 'Team'}</span>
                           <span className="shrink-0 font-mono tabular-nums">
-                            {formatCrore(b.amount)}
+                            {formatAuctionPrice(b.amount)}
                           </span>
                         </div>
                       );
@@ -831,7 +832,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono font-semibold text-[#1C1716]">
-                      Base: {formatCrore(p.base_price)}
+                      Base: {formatAuctionPrice(p.base_price)}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {p.auction_status === 'pending' && state?.status !== 'open' ? (
@@ -902,7 +903,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                         {p.department} · {p.cricket_role}
                       </td>
                       <td className="px-3 py-3 font-mono font-semibold text-[#1C1716]">
-                        {formatCrore(p.base_price)}
+                        {formatAuctionPrice(p.base_price)}
                       </td>
                       <td className="px-3 py-3">
                         <GlassBadge
@@ -1007,12 +1008,12 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#EAE2D3] pt-3 text-xs">
                     <div>
                       <div className="text-[#6A605A]">Spent</div>
-                      <div className="font-mono font-bold text-[#5E1725]">{formatCrore(spent)}</div>
+                      <div className="font-mono font-bold text-[#5E1725]">{formatAuctionPrice(spent)}</div>
                     </div>
                     <div>
                       <div className="text-[#6A605A]">Remaining</div>
                       <div className="font-mono font-bold text-[#1B5E3C]">
-                        {formatCrore(team.remaining_purse)}
+                        {formatAuctionPrice(team.remaining_purse)}
                       </div>
                     </div>
                   </div>
@@ -1224,7 +1225,7 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               <div>
                 Final Price:{' '}
                 <strong className="font-mono text-[#5E1725]">
-                  {formatCrore(state?.current_highest_bid)}
+                  {formatAuctionPrice(state?.current_highest_bid)}
                 </strong>
               </div>
             </div>
@@ -1340,7 +1341,9 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               onChange={(e) => setResetBasePrices(e.target.checked)}
               className="h-4 w-4 rounded border-[#CEC3AF] accent-[#5E1725]"
             />
-            <span>Also reset modified player base prices back to default ({cfgBaseCr} Cr)</span>
+            <span>
+              Also reset modified player base prices back to category defaults (B ₹10L · B+ ₹20L · A ₹50L · A+/Others {cfgBaseCr} Cr)
+            </span>
           </label>
           <div className="flex justify-end gap-2">
             <GlassButton type="button" variant="secondary" onClick={() => setResetOpen(false)}>
@@ -1401,15 +1404,25 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               </GlassSelect>
             </div>
             <div>
-              <label className="mb-1 block font-semibold text-[#4E4540]">
-                Category (1st Year)
-              </label>
-              <GlassSelect value={pCat} onChange={(e) => setPCat(e.target.value)}>
-                <option value="">None</option>
-                <option value="A+">A+</option>
-                <option value="A">A</option>
-                <option value="B+">B+</option>
-                <option value="B">B</option>
+              <label className="mb-1 block font-semibold text-[#4E4540]">Category</label>
+              <GlassSelect
+                value={pCat}
+                onChange={(e) => {
+                  const nextCat = e.target.value;
+                  setPCat(nextCat);
+                  const fallback = croresToRupees(Number(cfgBaseCr) || 1);
+                  const autoBase = getCategoryBasePrice(
+                    (nextCat || null) as PlayerCategory | null,
+                    fallback
+                  );
+                  setPBaseCr(String(rupeesToCrores(autoBase)));
+                }}
+              >
+                <option value="">None (Standard)</option>
+                <option value="A+">A+ (₹1 Cr)</option>
+                <option value="A">A (₹50 Lakh)</option>
+                <option value="B+">B+ (₹20 Lakh)</option>
+                <option value="B">B (₹10 Lakh)</option>
               </GlassSelect>
             </div>
           </div>
@@ -1428,12 +1441,15 @@ export function AdminDashboardClient({ initialSnapshot }: { initialSnapshot: Auc
               <label className="mb-1 block font-semibold text-[#4E4540]">Base Price (Crore)</label>
               <GlassInput
                 type="number"
-                step="0.1"
+                step="0.05"
                 min="0.1"
                 required
                 value={pBaseCr}
                 onChange={(e) => setPBaseCr(e.target.value)}
               />
+              <p className="mt-1 text-[11px] text-[#6A605A]">
+                B: 0.1 (₹10L) · B+: 0.2 (₹20L) · A: 0.5 (₹50L) · A+: 1 (₹1 Cr)
+              </p>
             </div>
             <div>
               <label className="mb-1 block font-semibold text-[#4E4540]">Upload Photo</label>

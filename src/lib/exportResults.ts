@@ -2,7 +2,7 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { formatCrore } from '@/lib/currency';
+import { formatAuctionPrice, formatCrore } from '@/lib/currency';
 import type { AuctionSnapshot } from '@/types/auction';
 
 function csvEscape(value: string | number | null | undefined): string {
@@ -101,8 +101,8 @@ export function exportAuctionPdf(snapshot: AuctionSnapshot) {
         team.name,
         team.captain_name,
         String(count),
-        formatCrore(spent),
-        formatCrore(team.remaining_purse),
+        formatAuctionPrice(spent),
+        formatAuctionPrice(team.remaining_purse),
       ];
     }),
     styles: { fontSize: 9 },
@@ -137,7 +137,7 @@ export function exportAuctionPdf(snapshot: AuctionSnapshot) {
                 pl?.department ?? '',
                 pl?.cricket_role ?? '',
                 pl?.category ?? '-',
-                formatCrore(p.final_price),
+                formatAuctionPrice(p.final_price),
               ];
             })
           : [['No players purchased yet', '', '', '', '', '-']],

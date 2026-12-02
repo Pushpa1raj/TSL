@@ -8,7 +8,7 @@ import { TeamLogo } from '@/components/auction/TeamLogo';
 import { SetupNotice } from '@/components/auction/SetupNotice';
 import { useAuctionRealtime } from '@/hooks/useAuctionRealtime';
 import { exportAuctionCsv, exportAuctionPdf } from '@/lib/exportResults';
-import { formatCrore, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
+import { formatAuctionPrice, TOTAL_AUCTION_BUDGET } from '@/lib/currency';
 import type { AuctionSnapshot, UserRole } from '@/types/auction';
 
 export function ResultsClient({
@@ -88,7 +88,7 @@ export function ResultsClient({
                   Total Auction Purse
                 </div>
                 <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#1C1716] sm:text-xl">
-                  {formatCrore(TOTAL_AUCTION_BUDGET)}
+                  {formatAuctionPrice(TOTAL_AUCTION_BUDGET)}
                 </div>
               </div>
               <div className="rounded-md border border-[#E4DCCB] bg-[#F7F3EA] px-4 py-3">
@@ -96,7 +96,7 @@ export function ResultsClient({
                   Total Spent
                 </div>
                 <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#7D5110] sm:text-xl">
-                  {formatCrore(totalSpent)}
+                  {formatAuctionPrice(totalSpent)}
                 </div>
               </div>
               <div className="rounded-md border border-[#E4DCCB] bg-[#F7F3EA] px-4 py-3">
@@ -104,7 +104,7 @@ export function ResultsClient({
                   Remaining League Purse
                 </div>
                 <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#175536] sm:text-xl">
-                  {formatCrore(totalRemaining)}
+                  {formatAuctionPrice(totalRemaining)}
                 </div>
               </div>
               <div className="rounded-md border border-[#E4DCCB] bg-[#F7F3EA] px-4 py-3">
@@ -159,9 +159,9 @@ export function ResultsClient({
                       <div className="font-semibold text-[#1C1716]">
                         {teamPurchases.length} {teamPurchases.length === 1 ? 'Player' : 'Players'}
                       </div>
-                      <div className="font-mono text-[#7D5110]">Spent: {formatCrore(spent)}</div>
+                      <div className="font-mono text-[#7D5110]">Spent: {formatAuctionPrice(spent)}</div>
                       <div className="font-mono font-semibold text-[#175536]">
-                        Remaining: {formatCrore(team.remaining_purse)}
+                        Remaining: {formatAuctionPrice(team.remaining_purse)}
                       </div>
                     </div>
                   </div>
@@ -185,7 +185,7 @@ export function ResultsClient({
                               </div>
                             </div>
                             <span className="shrink-0 font-mono font-bold tabular-nums text-[#5E1725]">
-                              {formatCrore(p.final_price)}
+                              {formatAuctionPrice(p.final_price)}
                             </span>
                           </div>
                         );
@@ -223,7 +223,7 @@ export function ResultsClient({
                       </div>
                     </div>
                     <span className="shrink-0 font-mono font-medium text-[#4E4540]">
-                      Base {formatCrore(pl.base_price)}
+                      Base {formatAuctionPrice(pl.base_price)}
                     </span>
                   </div>
                 ))

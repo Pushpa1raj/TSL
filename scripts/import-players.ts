@@ -143,14 +143,26 @@ async function main() {
       if (department === 'TBD') issues.push('Missing department');
       if (cricket_role === 'TBD') issues.push('Missing cricket role');
 
+      const category = currentYear === '1st Year' ? currentCategory : null;
+      const categoryBasePrice =
+        category === 'B'
+          ? 1_000_000
+          : category === 'B+'
+            ? 2_000_000
+            : category === 'A'
+              ? 5_000_000
+              : category === 'A+'
+                ? 10_000_000
+                : defaultBasePrice;
+
       players.push({
         name,
         alt_name,
         department,
         academic_year: currentYear,
         cricket_role,
-        category: currentYear === '1st Year' ? currentCategory : null,
-        base_price: defaultBasePrice,
+        category,
+        base_price: categoryBasePrice,
         sort_order: players.length + 1,
         raw_line: line,
         issues,
